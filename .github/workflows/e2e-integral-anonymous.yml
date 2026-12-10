@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      VITE_SUPABASE_URL: https://gaonupelgtpfthouyobh.supabase.co
-      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_nOlc5uc4GLZQzLTYpytHwA_mhlPtPcK
+      VITE_SUPABASE_URL: https://tvkxbgmdwgnxpbzooddc.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ZKt9X3jyjnLLHEmTMLYT-w_P4ns49UT
       VITE_APP_ENV: development
     steps:
       - uses: actions/checkout@v4

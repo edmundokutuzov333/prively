@@ -1,11 +1,12 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { env } from '@/lib/env';
 
 type Props = { children: ReactNode };
 type State = { failed: boolean };
 
 async function reportClientError(error: Error, info: ErrorInfo) {
   try {
-    const base = 'https://gaonupelgtpfthouyobh.supabase.co/functions/v1/client-error';
+    const base = new URL('/functions/v1/client-error', env.VITE_SUPABASE_URL).toString();
     const message = error.message.replace(/\s+/g, ' ').trim().slice(0, 1000);
     const stackExcerpt = String(error.stack ?? info.componentStack ?? '').slice(0, 1200);
     const fingerprint = await crypto.subtle.digest(

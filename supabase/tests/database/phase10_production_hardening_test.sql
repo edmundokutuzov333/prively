@@ -89,6 +89,9 @@ with checks as (
       where table_schema='public' and table_name='media_consents'
         and column_name in ('consent_type','metadata')
     )
+  union all select 'worker_vault_url_uses_migrated_project',
+    coalesce((select decrypted_secret='https://tvkxbgmdwgnxpbzooddc.supabase.co'
+      from vault.decrypted_secrets where name='prively_project_url'),false)
   union all select 'health_contract',
     to_regprocedure('public.get_health_probe()') is not null
 )
