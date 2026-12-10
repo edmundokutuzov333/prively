@@ -85,3 +85,6 @@ export function mapStreamtapeError(e:unknown):Error{
   if(e instanceof StreamtapeAuthError||e instanceof StreamtapeUnavailableError||e instanceof StreamtapeRejectedError||e instanceof StreamtapeUploadFailedError||e instanceof StreamtapeConfigurationError||e instanceof B2UrlExpiredError) return e;
   return e instanceof Error?e:new Error("streamtape_request_failed");
 }
+export function isRetryableStatusPollError(error: unknown): boolean {
+  return mapStreamtapeError(error) instanceof StreamtapeUnavailableError;
+}

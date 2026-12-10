@@ -1,4 +1,4 @@
-import { B2UrlExpiredError, StreamtapeAuthError, StreamtapeRejectedError, StreamtapeUnavailableError, embedUrl, mapStreamtapeError } from "./streamtape.ts";
+import { B2UrlExpiredError, StreamtapeAuthError, StreamtapeRejectedError, StreamtapeUnavailableError, embedUrl, isRetryableStatusPollError, mapStreamtapeError } from "./streamtape.ts";
 
 Deno.test("embed URL is validated", () => {
   if (embedUrl("abc_123") !== "https://streamtape.com/e/abc_123") throw new Error("embed_url_mismatch");
@@ -52,4 +52,10 @@ Deno.test("HTTP 403 with an expired B2 source is not misclassified as provider a
     if (oldKey === undefined) Deno.env.delete("STREAMTAPE_API_PASSWORD");
     else Deno.env.set("STREAMTAPE_API_PASSWORD", oldKey);
   }
+});
+
+Deno.test("status polling retries only transient provider errors", () => {
+  if (!isRetryableStatusPollError(new StreamtapeUnavailableError())) throw new Error("transient_error_not_retryable");
+  if (isRetryableStatusPollError(new StreamtapeAuthError())) throw new Error("auth_error_should_be_terminal");
+  if (isRetryableStatusPollError(new StreamtapeRejectedError())) throw new Error("rejected_error_should_be_terminal");
 });

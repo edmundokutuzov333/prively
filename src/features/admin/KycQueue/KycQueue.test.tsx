@@ -38,7 +38,7 @@ describe("KycQueue", () => {
 
     render(<KycQueue />);
 
-    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.getByText(/volume manual/i)).toBeInTheDocument();
     expect(await screen.findByText("creator@example.com")).toBeInTheDocument();
     expect(await screen.findByRole("cell", { name: "3" })).toBeInTheDocument();

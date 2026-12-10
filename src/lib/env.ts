@@ -11,8 +11,8 @@ const schema = z.object({
 // missing Vercel build variable cannot prevent the entire React bundle from booting.
 const productionFallback = import.meta.env.PROD
   ? {
-      VITE_SUPABASE_URL: 'https://gaonupelgtpfthouyobh.supabase.co',
-      VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_nOlc5uc4GLZQzLTYpytHwA_mhlPtPcK',
+      VITE_SUPABASE_URL: 'https://tvkxbgmdwgnxpbzooddc.supabase.co',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_ZKt9X3jyjnLLHEmTMLYT-w_P4ns49UT',
     }
   : {};
 

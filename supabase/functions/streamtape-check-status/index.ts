@@ -1,6 +1,6 @@
 import { jsonResponse, optionsResponse } from "../_shared/cors.ts";
 import { requireUser, serviceClient } from "../_shared/auth.ts";
-import { fileInfo, mapStreamtapeError, remoteStatus, StreamtapeAuthError, StreamtapeRejectedError, StreamtapeUnavailableError } from "../_shared/streamtape.ts";
+import { fileInfo, isRetryableStatusPollError, mapStreamtapeError, remoteStatus, StreamtapeAuthError, StreamtapeRejectedError, StreamtapeUnavailableError } from "../_shared/streamtape.ts";
 
 Deno.serve(async (request)=>{
   if(request.method==="OPTIONS") return optionsResponse(request);
@@ -32,6 +32,9 @@ Deno.serve(async (request)=>{
     if(typeof asset.streamtape_file_id==="string"&&asset.streamtape_status==="ready")
       return jsonResponse({ok:true,upload_id:asset.streamtape_upload_id,status:"ready",file_id:asset.streamtape_file_id},200,request);
 
+    if(asset.streamtape_status==="failed")
+      return jsonResponse({ok:false,upload_id:asset.streamtape_upload_id,status:"failed",code:"streamtape_upload_failed",retry:false},422,request);
+
     if(typeof asset.streamtape_upload_id!=="string") return jsonResponse({ok:true,status:"not_started"},200,request);
 
     try{
@@ -53,11 +56,22 @@ Deno.serve(async (request)=>{
       return jsonResponse({ok:false,upload_id:asset.streamtape_upload_id,status:"failed",provider_status:state.rawStatus,code:"streamtape_upload_failed",retry:Number(asset.streamtape_attempts??0)<2},422,request);
     }catch(error){
       const mapped=mapStreamtapeError(error);
-      if(mapped instanceof StreamtapeAuthError) return jsonResponse({code:mapped.code,retry:false},502,request);
-      if(mapped instanceof StreamtapeRejectedError) return jsonResponse({code:mapped.code,retry:false},422,request);
-      if(mapped instanceof StreamtapeUnavailableError){
-        await serviceClient().from("media_assets").update({streamtape_last_error:mapped.message.slice(0,500),streamtape_last_checked_at:new Date().toISOString()}).eq("id",asset.id);
+      if(isRetryableStatusPollError(mapped)){
+        const {error:updateError}=await serviceClient().from("media_assets").update({streamtape_last_error:mapped.message.slice(0,500),streamtape_last_checked_at:new Date().toISOString()}).eq("id",asset.id);
+        if(updateError) return jsonResponse({code:"streamtape_state_update_failed",retry:true,retry_after_seconds:60},503,request);
         return jsonResponse({code:mapped.code,retry:true,retry_after_seconds:60},503,request);
+      }
+      if(mapped instanceof StreamtapeAuthError || mapped instanceof StreamtapeRejectedError){
+        const {data:failedAsset,error:updateError}=await serviceClient().from("media_assets").update({streamtape_status:"failed",streamtape_last_error:mapped.message.slice(0,500),streamtape_last_checked_at:new Date().toISOString()}).eq("id",asset.id).eq("streamtape_status",asset.streamtape_status).select("id").maybeSingle();
+        if(updateError) return jsonResponse({code:"streamtape_state_update_failed",retry:true,retry_after_seconds:60},503,request);
+        if(!failedAsset){
+          const {data:currentAsset,error:readError}=await serviceClient().from("media_assets").select("streamtape_status,streamtape_file_id").eq("id",asset.id).maybeSingle();
+          if(!readError&&currentAsset?.streamtape_status==="ready"&&typeof currentAsset.streamtape_file_id==="string")
+            return jsonResponse({ok:true,upload_id:asset.streamtape_upload_id,status:"ready",file_id:currentAsset.streamtape_file_id},200,request);
+          if(!readError&&currentAsset&&currentAsset.streamtape_status!=="failed")
+            return jsonResponse({ok:true,upload_id:asset.streamtape_upload_id,status:String(currentAsset.streamtape_status)},200,request);
+        }
+        return jsonResponse({ok:false,upload_id:asset.streamtape_upload_id,status:"failed",code:mapped.code,retry:false},mapped instanceof StreamtapeAuthError?502:422,request);
       }
       await serviceClient().from("media_assets").update({streamtape_status:"failed",streamtape_last_error:mapped.message.slice(0,500),streamtape_last_checked_at:new Date().toISOString()}).eq("id",asset.id);
       return jsonResponse({ok:false,code:(mapped as Error & { code?: string }).code ?? mapped.message,retry:Number(asset.streamtape_attempts??0)<2},422,request);
