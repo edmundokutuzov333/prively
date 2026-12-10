@@ -10,6 +10,14 @@ A branch de integração e produção do código é main. Todas as alterações 
 
 A documentação funcional anexada ao projecto é a fonte de verdade para arquitectura, segurança, UX, conteúdo e critérios de aceitação. fileciteturn0file0L288-L322
 
+## Estado operacional verificado em 10/12/2026
+
+- Antes desta actualização, `main` estava no commit `0cf463754970cb7e7e13102b33c40bd93ea2f5ac`. O último CI observado passou os jobs de qualidade e contratos das Edge Functions, mas falhou no E2E: 148 testes passaram, um foi ignorado e um falhou porque a asserção do perfil encontrou dois elementos `role="status"`.
+- Esta actualização restringe a asserção ao aviso de perfil guardado. O resultado do novo CI é a validação desta correcção.
+- O workflow de entrega desse commit parou antes dos deploys Supabase e Vercel porque a validação de CI não passou. O smoke de produção, isoladamente, não confirma um deploy novo.
+- O workflow de cópia de segurança mais recente, de 01/12/2026, parou na validação inicial: faltam os secrets de produção necessários. Não há evidência de uma cópia ou de um restauro validado.
+- A documentação mantém o gate de produção fechado até validar os bloqueadores externos. O código e a documentação da integração Streamtape já existem; não houve nova certificação contra o Supabase e o fornecedor nesta execução.
+
 ## Stack
 
 - React 19 + TypeScript

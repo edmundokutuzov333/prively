@@ -181,7 +181,7 @@ test.describe("phase 3 creator channel", () => {
       await creator.page.locator("#creator-profile-bairro").fill("KaMpfumo");
       await creator.page.getByRole("button", { name: /guardar alterações|save changes|enregistrer les changements/i }).click();
 
-      await expect(creator.page.getByRole("status")).toContainText(/alterações guardadas|changes saved|modifications enregistrées/i);
+      await expect(creator.page.getByRole("status").filter({ hasText: /alterações guardadas|changes saved|modifications enregistrées/i })).toContainText(/alterações guardadas|changes saved|modifications enregistrées/i);
 
       const updatedChannel = await admin
         .from("channels")
