@@ -1,6 +1,6 @@
 begin;
 
-select plan(7);
+select plan(9);
 
 select is(
   count(*)::integer,
@@ -82,6 +82,28 @@ select ok(
       and pg_get_functiondef(oid) like '%create_financial_receipt%'
   ),
   'PPV visibility and receipt creation are wired into existing contracts'
+);
+
+select ok(
+  not has_function_privilege('anon','public.accept_communication_privacy(text,text)','EXECUTE')
+  and has_function_privilege('authenticated','public.accept_communication_privacy(text,text)','EXECUTE')
+  and not has_function_privilege('anon','public.guard_wallet_production()','EXECUTE')
+  and not has_function_privilege('authenticated','public.guard_wallet_production()','EXECUTE')
+  and not has_function_privilege('anon','public.send_message_guarded(uuid,text,text,uuid,text)','EXECUTE')
+  and has_function_privilege('authenticated','public.send_message_guarded(uuid,text,text,uuid,text)','EXECUTE')
+  and not has_function_privilege('anon','public.set_public_feature_flag(text,boolean)','EXECUTE')
+  and has_function_privilege('authenticated','public.set_public_feature_flag(text,boolean)','EXECUTE')
+  and has_function_privilege('anon','public.get_public_feature_flags()','EXECUTE'),
+  'sensitive SECURITY DEFINER calls are role-scoped and public flags remain intentionally readable'
+);
+
+select ok(
+  exists (
+    select 1 from pg_proc
+    where oid='public.ledger_immutable()'::regprocedure
+      and coalesce(proconfig::text,'') like '%search_path=pg_catalog, public%'
+  ),
+  'ledger immutability trigger pins its search path'
 );
 
 select * from finish();
