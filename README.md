@@ -12,11 +12,12 @@ A documentação funcional anexada ao projecto é a fonte de verdade para arquit
 
 ## Estado operacional verificado em 10/12/2026
 
-- Antes desta actualização, `main` estava no commit `0cf463754970cb7e7e13102b33c40bd93ea2f5ac`. O último CI observado passou os jobs de qualidade e contratos das Edge Functions, mas falhou no E2E: 148 testes passaram, um foi ignorado e um falhou porque a asserção do perfil encontrou dois elementos `role="status"`.
-- Esta actualização restringe a asserção ao aviso de perfil guardado. O resultado do novo CI é a validação desta correcção.
-- O workflow de entrega desse commit parou antes dos deploys Supabase e Vercel porque a validação de CI não passou. O smoke de produção, isoladamente, não confirma um deploy novo.
-- O workflow de cópia de segurança mais recente, de 01/12/2026, parou na validação inicial: faltam os secrets de produção necessários. Não há evidência de uma cópia ou de um restauro validado.
-- A documentação mantém o gate de produção fechado até validar os bloqueadores externos. O código e a documentação da integração Streamtape já existem; não houve nova certificação contra o Supabase e o fornecedor nesta execução.
+- Antes das correcções, `main` estava em `0cf463754970cb7e7e13102b33c40bd93ea2f5ac`. O CI dessa revisão passou qualidade, Edge Functions e as suites de base de dados; o E2E falhou com 148 testes aprovados, um ignorado e uma asserção de `role="status"` ambígua.
+- O CI de `24be653dbfb33569f328eda0e91670c95a32fc41` passou qualidade, Edge Functions e todas as suites SQL, mas o mesmo E2E revelou outra asserção ambígua: o título da página e o nome da criadora são dois cabeçalhos válidos. Esta actualização aponta os dois testes para `#page-title`; o CI deste commit valida a correcção. [Run](https://github.com/edmundokutuzov333/prively/actions/runs/48540402123)
+- A entrega de produção do commit `24be653` não executou deploys porque o CI falhou. O workflow de smoke terminou sem erro, mas saltou o teste de browser porque `PRIVELY_PRODUCTION_URL` não está configurado. [Entrega](https://github.com/edmundokutuzov333/prively/actions/runs/48541265759) · [Smoke](https://github.com/edmundokutuzov333/prively/actions/runs/48540402195)
+- A última cópia de segurança, em 01/12/2026, parou na validação inicial porque faltam os secrets de produção. Não há evidência de backup ou restauro validado.
+- O acesso Supabase disponível mostra a organização Burlas, mas não dá acesso ao projecto Prively. A equipa Kutuzov na Vercel não tem um projecto Prively. Não foi possível verificar ou publicar os serviços em produção nesta execução.
+- O gate de produção continua fechado. O código e os relatórios da integração Streamtape existem, incluindo evidência histórica datada de 30/09/2026; esta execução não teve acesso ao projecto Supabase para repetir a certificação.
 
 ## Stack
 
