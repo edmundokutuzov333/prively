@@ -1,6 +1,37 @@
 @import "tailwindcss";
 
 :root {
+  --pr-ink-deepest: #050304;
+  --pr-ink-shadow: #060305;
+  --pr-ink-shadow-soft: #070305;
+  --pr-ink-overlay: #060305b8;
+  --pr-ink-base: #10080b;
+  --pr-ink-raised: #14090d;
+  --pr-wine-near-black: #0d080a;
+  --pr-wine-black: #0e080a;
+  --pr-wine-deep: #13090d;
+  --pr-wine-panel: #15090d;
+  --pr-wine-dark: #15090e;
+  --pr-wine-plum: #16090e;
+  --pr-wine-low: #17090d;
+  --pr-stage-bg: #1b0b11;
+  --pr-velvet-black: #1a080e;
+  --pr-velvet-base: #210911;
+  --pr-velvet-dark: #210a12;
+  --pr-velvet-shadow: #230b13;
+  --pr-velvet-deep: #260a14;
+  --pr-portal-start: #270b15;
+  --pr-portal-mid: #340d1b;
+  --pr-velvet-mid: #4a1225;
+  --pr-velvet-high: #501326;
+  --pr-velvet-highlight: #5a182b;
+  --pr-velvet-light: #651b31;
+  --pr-action-deep: #a91e43;
+  --pr-action-mid: #b9234b;
+  --pr-action-hover-deep: #bf244d;
+  --pr-action: #cf3159;
+  --pr-action-hover: #e24368;
+  --pr-action-foreground: #fff8f8;
   --ink-950: 340 30% 3%;
   --ink-900: 340 28% 5%;
   --ink-850: 340 24% 7%;
