@@ -119,7 +119,7 @@ select ok(
   and has_function_privilege('authenticated','public.send_message_guarded(uuid,text,text,uuid,text)','EXECUTE')
   and not has_function_privilege('anon','public.set_public_feature_flag(text,boolean)','EXECUTE')
   and has_function_privilege('authenticated','public.set_public_feature_flag(text,boolean)','EXECUTE')
-  and not has_function_privilege('anon','public.get_public_feature_flags()','EXECUTE'),
+  and has_function_privilege('anon','public.get_public_feature_flags()','EXECUTE'),
   'sensitive SECURITY DEFINER calls are role-scoped and public flags remain intentionally readable'
 );
 
