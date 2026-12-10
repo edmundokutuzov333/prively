@@ -197,14 +197,14 @@ test.describe("phase 3 creator channel", () => {
       expect(updatedChannel.data.bio).toBe("Bio pública actualizada da Fase 3");
 
       await creator.page.goto(`/c/${updatedHandle}`);
-      await expect(creator.page.locator("#page-title")).toHaveText("Phase 3 Creator Updated");
+      await expect(creator.page.getByRole("heading", { name: "Phase 3 Creator Updated" })).toBeVisible();
 
       const client = await provisionAndSignIn(browser, clientEmail, clientPassword, clientHandle, false);
       clientId = client.userId;
       clientContext = client.context;
 
       await client.page.goto(`/c/${updatedHandle}`);
-      await expect(client.page.locator("#page-title")).toHaveText("Phase 3 Creator Updated");
+      await expect(client.page.getByRole("heading", { name: "Phase 3 Creator Updated" })).toBeVisible();
       await expect(client.page.getByText("Bio pública actualizada da Fase 3")).toBeVisible();
       await expect(client.page.getByText(/Maputo/)).toBeVisible();
       await expect(client.page.getByText(/KaMpfumo/)).toBeVisible();
