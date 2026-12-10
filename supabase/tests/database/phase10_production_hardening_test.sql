@@ -107,8 +107,8 @@ with checks as (
         )
     )
   union all select 'follows_channel_index_not_duplicated',
-    to_regclass('public.follows_channel_idx') is not null
-    and to_regclass('public.follows_channel_id_idx') is null
+    to_regclass('public.follows_channel_id_idx') is not null
+    and to_regclass('public.follows_channel_idx') is null
   union all select 'health_contract',
     to_regprocedure('public.get_health_probe()') is not null
 )
