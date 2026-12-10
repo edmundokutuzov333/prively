@@ -18,7 +18,7 @@ A documentação funcional anexada ao projecto é a fonte de verdade para arquit
 - As **259 migrations** do repositório estão registadas no projecto. O backend tem 136 tabelas públicas e todas têm RLS; os 4 buckets de Storage são privados; as 36 Edge Functions estão activas. O segredo interno `prively_project_url` coincide com o URL do projecto novo.
 - A migration `20261210141000_phase10_rpc_least_privilege` está aplicada. A verificação remota confirmou que `anon` não pode executar `accept_communication_privacy`, `send_message_guarded`, `set_public_feature_flag` ou `guard_wallet_production`; `ledger_immutable` tem `search_path` fixo. A única função `SECURITY DEFINER` ainda executável por `anon` é `get_public_feature_flags()`, que devolve flags públicas.
 - Na consola Auth do projecto novo, CAPTCHA está desligado e a protecção contra palavras-passe comprometidas também está desligada; o painel indica que esta última requer configuração do fornecedor de email. Estes controlos continuam bloqueios de segurança.
-- O projecto Supabase antigo `gaonupelgtpfthouyobh` continua inacessível pela conta ligada. Não foram copiados utilizadores, canais, publicações, saldos ou outros dados do projecto antigo: a migração confirmada cobre schema, funções e configuração do projecto novo.
+- O projecto Supabase antigo `gaonupelgtpfthouyobh` continua inacessível pela conta ligada. A conta actual mostra apenas a organização Burlas e dois projectos; abrir o ID antigo redirecciona para a lista de organizações. Não foram copiados utilizadores, canais, publicações, saldos ou outros dados: a migração confirmada cobre schema, funções e configuração. A base nova foi verificada com **0 utilizadores Auth e 0 media_assets**.
 - O frontend Vercel fica sem deploy nesta fase, conforme pedido. `.github/workflows/deploy.yml` é manual e não foi executado. O smoke não substitui o teste de um URL real.
 - O workflow de backup continua sem execução bem-sucedida comprovada e o restore drill não foi feito. Não há projecto separado de staging; branching automático do Supabase GitHub exige plano Pro.
 - Permanecem bloqueados a abertura pública, revisão jurídica, publicação final de Termos/Privacidade, fornecedor de KYC, pagamentos de produção, detecção de conteúdo ilegal, equipa humana de moderação/suporte, teste de segurança externo, backups e recuperação validados.
@@ -319,9 +319,7 @@ A suite financeira da Fase 6 continua com a limitação documentada de depender 
 
 ### Estado de deploy
 
-O Supabase está com as migrations da Fase 9 aplicadas e as Edge Functions activas.
-
-O estado Vercel ainda não pode ser declarado como verificado para o commit final: o endpoint GitHub devolveu statuses=[] e o projecto Prively não aparece na listagem actual da equipa KUTUZOV no Vercel. Portanto, não foi inventado um “deploy verde”. A configuração/domínio existente não foi alterada.
+O Supabase GitHub está ligado ao repositório edmundokutuzov333/prively, branch de produção main, com aplicação de migrations activa. O deploy do frontend Vercel fica adiado conforme o pedido actual. .github/workflows/deploy.yml é manual e não foi executado. O workflow de smoke está verde, mas ignorou o teste do browser porque PRIVELY_PRODUCTION_URL não está configurado. Não há validação de um URL frontend publicado nesta fase.
 
 ## Fase 10 · Production Hardening, Integration & Launch
 
@@ -335,7 +333,7 @@ A Fase 10 implementa o hardening previsto no documento: TypeScript strict, audit
 - ProductionErrorBoundary foi adicionado ao shell React e envia eventos sanitizados para client-error.
 - Edge Function health verifica o contrato da base de dados sem expor detalhes internos.
 - CSP, HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, COOP, CORP e X-Frame-Options foram adicionados ao vercel.json.
-- RLS init-plan hardening removeu chamadas directas a auth.uid() das policies afectadas e eliminou os 64 avisos correspondentes do advisor de performance.
+- A migration 20260930044000_phase10_rls_initplan_hardening adiciona optimizações de init-plan; no novo projecto, o advisor ainda reporta 9 auth_rls_initplan e 64 multiple_permissive_policies, registados na secção de advisor.
 - Todos os public tables têm RLS e pelo menos uma policy explícita.
 - Todos os buckets de Storage continuam privados.
 - security_rate_limits aplica limites server-side a reports, topups, payouts e mensagens, com limpeza automática.
@@ -346,25 +344,9 @@ A Fase 10 implementa o hardening previsto no documento: TypeScript strict, audit
 
 Foi criado o RPC administrativo get_production_readiness() e a rota /admin/production.
 
-No estado real actual:
-- RLS: OK.
-- Storage privado: OK.
-- Reconciliação do ledger: OK.
-- Wallet sem saldo negativo: OK.
-- Jobs críticos: OK.
-- Contratos de media e financeiros: OK.
-- production.launch_enabled: OFF.
-- Revisão jurídica: BLOCKED.
-- Termos publicados: BLOCKED.
-- Política de privacidade publicada: BLOCKED.
-- Provider KYC: BLOCKED.
-- Teste externo de segurança: BLOCKED.
-- Equipa de moderação: BLOCKED.
-- Backups validados: BLOCKED.
-- Recovery drill: BLOCKED.
-- Provider de pagamentos de produção: BLOCKED.
+No projecto Supabase novo, production.launch_enabled e wallet.production_enabled estão **OFF**. Os pré-requisitos ainda marcados como falsos são revisão jurídica, publicação de Termos e Privacidade, fornecedor KYC, fornecedor de pagamentos, teste externo de segurança, equipa de moderação, backups validados e recovery drill.
 
-O gate devolveu launchable=false, de forma intencional. A especificação determina precisamente que o código terminado não basta para abrir publicamente a plataforma. fileciteturn651file0L827-L909
+O RPC exige uma sessão admin. A verificação directa actual devolveu admin_required; a base nova tem 0 utilizadores Auth, por isso o gate não pode ser recalculado por uma sessão administrativa ainda. Não se declara a plataforma pronta para lançamento.
 
 ### Rate limiting
 
@@ -413,15 +395,11 @@ Smoke adicional:
 - draw_due_giveaways(): OK
 - hash do audit_log: OK
 - rate-limit concorrente: OK
-- production readiness gate: bloqueado apenas pelos critérios externos e pelo launch gate desligado
+- production readiness gate: launch_enabled=false; RPC administrativo não recalculado porque o projecto novo ainda não tem utilizadores Auth
 
 ### Edge Functions verificadas
 
-A Supabase apresenta actualmente 23 Edge Functions ACTIVE, incluindo os novos:
-- health
-- client-error
-
-e os já existentes para pagamentos, media, chat, LiveKit, moderação, segurança, loja e Fase 9.
+O novo projecto Supabase apresenta **36 Edge Functions ACTIVE**, incluindo health, client-error, operações de KYC e pagamentos, media e Streamtape, chat, LiveKit, moderação, segurança e Fase 9.
 
 ### CI/CD e staging
 
@@ -435,19 +413,14 @@ Os deploys externos estão condicionados às secrets de ambiente. Isto evita que
 
 ### Advisor status
 
-Após o hardening:
-- auth_rls_initplan: 0
-- public tables sem RLS: 0
-- public tables sem policy: 0
-- buckets públicos: 0
+Findings observados no projecto Supabase novo em 10/12/2026:
 
-Findings actuais dos Supabase Advisors no projecto novo:
-
-- Segurança: `anon_security_definer_function_executable` = 1 (`get_public_feature_flags()`, allowlist pública); `authenticated_security_definer_function_executable` = 191; `extension_in_public` = 2 (`citext` e `pg_net`).
-- Desempenho: `auth_rls_initplan` = 9; `multiple_permissive_policies` = 64; `unindexed_foreign_keys` = 60; `unused_index` = 139; `duplicate_index` = 1.
-- O advisor de health não devolveu findings. As 191 funções `SECURITY DEFINER` acessíveis a `authenticated` continuam uma superfície que exige revisão de autorização por função; não são automaticamente consideradas seguras por estarem autenticadas.
-- A função `get_public_feature_flags()` é a única ainda executável por `anon`; a verificação remota dos quatro RPCs endurecidos e de `ledger_immutable` está registada acima. Protecção contra palavras-passe comprometidas e CAPTCHA continuam desligados na consola Auth.
-
+- Segurança: anon_security_definer_function_executable = 1 (get_public_feature_flags(), allowlist pública); authenticated_security_definer_function_executable = 191; extension_in_public = 2 (citext e pg_net).
+- Desempenho: auth_rls_initplan = 9; multiple_permissive_policies = 64; unindexed_foreign_keys = 60; unused_index = 139; duplicate_index = 1.
+- Health: sem findings. Não há issues Supabase de severidade crítica na verificação actual.
+- Os avisos de funções SECURITY DEFINER autenticadas exigem revisão de autorização por função; não são automaticamente classificados como vulnerabilidades. Os avisos de policies e índices são trabalho de revisão de desempenho.
+- get_public_feature_flags() é a única função SECURITY DEFINER ainda executável por anon; os RPCs financeiros e de comunicação endurecidos e ledger_immutable foram verificados na base nova.
+- CAPTCHA e protecção contra palavras-passe comprometidas continuam desligados na consola Auth. A interface indica que esta última requer configuração do fornecedor de email.
 
 ### Regressão local de migrations
 
