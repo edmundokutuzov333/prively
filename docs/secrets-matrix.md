@@ -28,4 +28,4 @@ Values are configured per environment. Browser variables are public by design; a
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub `production`/`staging` Environment | Repository owner | Scheduled quarterly |
 | `PRIVELY_HEALTH_URL` | GitHub `production` Environment | Operations owner | On health endpoint change |
 
-The connected account currently has no Vercel project named `prively`, and no staging Supabase project was created automatically. Those remain explicit setup actions for the repository owner.
+A 10/12/2026, o novo projecto Supabase prively e o projecto Vercel prively existem. O ambiente GitHub production não contém secrets. A lista acima identifica a configuração necessária para um deploy validado; credenciais anteriores não foram reutilizadas. Não foi criado projecto Supabase de staging.

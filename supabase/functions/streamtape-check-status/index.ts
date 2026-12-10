@@ -1,6 +1,6 @@
 import { jsonResponse, optionsResponse } from "../_shared/cors.ts";
 import { requireUser, serviceClient } from "../_shared/auth.ts";
-import { fileInfo, isRetryableStatusPollError, mapStreamtapeError, remoteStatus, StreamtapeAuthError, StreamtapeRejectedError, StreamtapeUnavailableError } from "../_shared/streamtape.ts";
+import { fileInfo, isRetryableStatusPollError, mapStreamtapeError, remoteStatus, StreamtapeAuthError, StreamtapeRejectedError } from "../_shared/streamtape.ts";
 
 Deno.serve(async (request)=>{
   if(request.method==="OPTIONS") return optionsResponse(request);

@@ -12,12 +12,14 @@ A documentação funcional anexada ao projecto é a fonte de verdade para arquit
 
 ## Estado operacional verificado em 10/12/2026
 
-- Antes das correcções, `main` estava em `0cf463754970cb7e7e13102b33c40bd93ea2f5ac`. O CI dessa revisão passou qualidade, Edge Functions e as suites de base de dados; o E2E falhou com 148 testes aprovados, um ignorado e uma asserção de `role="status"` ambígua.
-- O CI de `24be653dbfb33569f328eda0e91670c95a32fc41` passou qualidade, Edge Functions e todas as suites SQL, mas o mesmo E2E revelou outra asserção ambígua: o título da página e o nome da criadora são dois cabeçalhos válidos. Esta actualização aponta os dois testes para `#page-title`; o CI deste commit valida a correcção. [Run](https://github.com/edmundokutuzov333/prively/actions/runs/48540402123)
-- A entrega de produção do commit `24be653` não executou deploys porque o CI falhou. O workflow de smoke terminou sem erro, mas saltou o teste de browser porque `PRIVELY_PRODUCTION_URL` não está configurado. [Entrega](https://github.com/edmundokutuzov333/prively/actions/runs/48541265759) · [Smoke](https://github.com/edmundokutuzov333/prively/actions/runs/48540402195)
-- A última cópia de segurança, em 01/12/2026, parou na validação inicial porque faltam os secrets de produção. Não há evidência de backup ou restauro validado.
-- O acesso Supabase disponível mostra a organização Burlas, mas não dá acesso ao projecto Prively. A equipa Kutuzov na Vercel não tem um projecto Prively. Não foi possível verificar ou publicar os serviços em produção nesta execução.
-- O gate de produção continua fechado. O código e os relatórios da integração Streamtape existem, incluindo evidência histórica datada de 30/09/2026; esta execução não teve acesso ao projecto Supabase para repetir a certificação.
+- O último CI concluído, para c3c263cbd76d04bbcebcb56a7251648e8b34303c, passou o reset integral do Supabase local, lint SQL, regressões canónicas e nativas, E2E/acessibilidade e contratos Deno. A etapa de qualidade parou no ESLint por um import não usado em streamtape-check-status; a correcção está neste commit, ainda sem CI. [CI 48545607991](https://github.com/edmundokutuzov333/prively/actions/runs/48545607991)
+- O smoke de produção terminou sem erro, mas saltou o browser porque PRIVELY_PRODUCTION_URL não está configurado. A entrega de produção falhou no gate enquanto o CI não estava verde; nenhum deploy Supabase ou Vercel foi concluído. [Smoke 48545608076](https://github.com/edmundokutuzov333/prively/actions/runs/48545608076) · [Entrega 48546445980](https://github.com/edmundokutuzov333/prively/actions/runs/48546445980)
+- Foi criado na organização Burlas um novo projecto Supabase prively (tvkxbgmdwgnxpbzooddc, eu-west-1, PostgreSQL 17). Está saudável, mas ainda não tem migrações nem tabelas públicas. O projecto antigo gaonupelgtpfthouyobh continua inacessível pela conta ligada; não houve cópia de dados.
+- O repositório contém 256 migrações. A implantação remota aguarda o fluxo Supabase CLI da produção para manter as versões alinhadas com os ficheiros do GitHub. O ambiente production do GitHub ainda não tem os secrets exigidos pelo workflow.
+- Foi criado na equipa Kutuzov o projecto Vercel prively, ligado ao repositório, com Node 24. O alias prively.vercel.app está verificado e ligado. As variáveis públicas de produção apontam para o novo projecto Supabase. As publicações automáticas foram desligadas; uma compilação automática de produção foi cancelada antes de ficar pronta.
+- A equipa Vercel está no plano Hobby, limitado a uso pessoal ou não comercial. Prively é comercial, por isso não foi publicada nessa equipa. O projecto precisa de um plano compatível ou de outro alojamento comercial antes do lançamento.
+- A última cópia de segurança, em 01/12/2026, parou porque faltavam os secrets. Não há evidência de backup ou restauro validado.
+- As credenciais de fornecedores que apareceram no material de entrada não foram reutilizadas e devem ser tratadas como expostas. O gate de produção continua fechado até infraestrutura, segredos, backups, integrações, revisão jurídica e operações estarem validados.
 
 ## Stack
 
