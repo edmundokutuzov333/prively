@@ -12,14 +12,18 @@ A documentação funcional anexada ao projecto é a fonte de verdade para arquit
 
 ## Estado operacional verificado em 10/12/2026
 
-- O último CI concluído, para c3c263cbd76d04bbcebcb56a7251648e8b34303c, passou o reset integral do Supabase local, lint SQL, regressões canónicas e nativas, E2E/acessibilidade e contratos Deno. A etapa de qualidade parou no ESLint por um import não usado em streamtape-check-status; a correcção está neste commit, ainda sem CI. [CI 48545607991](https://github.com/edmundokutuzov333/prively/actions/runs/48545607991)
-- O smoke de produção terminou sem erro, mas saltou o browser porque PRIVELY_PRODUCTION_URL não está configurado. A entrega de produção falhou no gate enquanto o CI não estava verde; nenhum deploy Supabase ou Vercel foi concluído. [Smoke 48545608076](https://github.com/edmundokutuzov333/prively/actions/runs/48545608076) · [Entrega 48546445980](https://github.com/edmundokutuzov333/prively/actions/runs/48546445980)
-- Foi criado na organização Burlas um novo projecto Supabase prively (tvkxbgmdwgnxpbzooddc, eu-west-1, PostgreSQL 17). Está saudável, mas ainda não tem migrações nem tabelas públicas. O projecto antigo gaonupelgtpfthouyobh continua inacessível pela conta ligada; não houve cópia de dados.
-- O repositório contém 256 migrações. A implantação remota aguarda o fluxo Supabase CLI da produção para manter as versões alinhadas com os ficheiros do GitHub. O ambiente production do GitHub ainda não tem os secrets exigidos pelo workflow.
-- Foi criado na equipa Kutuzov o projecto Vercel prively, ligado ao repositório, com Node 24. O alias prively.vercel.app está verificado e ligado. As variáveis públicas de produção apontam para o novo projecto Supabase. As publicações automáticas foram desligadas; uma compilação automática de produção foi cancelada antes de ficar pronta.
-- A equipa Vercel está no plano Hobby, limitado a uso pessoal ou não comercial. Prively é comercial, por isso não foi publicada nessa equipa. O projecto precisa de um plano compatível ou de outro alojamento comercial antes do lançamento.
-- A última cópia de segurança, em 01/12/2026, parou porque faltavam os secrets. Não há evidência de backup ou restauro validado.
-- As credenciais de fornecedores que apareceram no material de entrada não foram reutilizadas e devem ser tratadas como expostas. O gate de produção continua fechado até infraestrutura, segredos, backups, integrações, revisão jurídica e operações estarem validados.
+- O commit `3e39d771de33413a0b51a10ffce3fb870fa7b405` está na `main`. O CI passou typecheck, lint, testes unitários, auditoria de source, build, reconstrução da base desde zero, regressões SQL e E2E/acessibilidade: **151 passaram e 1 foi ignorado**. [CI 48563778633](https://github.com/edmundokutuzov333/prively/actions/runs/48563778633)
+- O workflow de smoke terminou com sucesso, mas a etapa de smoke do browser foi ignorada porque `PRIVELY_PRODUCTION_URL` não está configurado; isto não valida um frontend publicado. [Smoke 48563782674](https://github.com/edmundokutuzov333/prively/actions/runs/48563782674)
+- O projecto Supabase activo é `prively` (`tvkxbgmdwgnxpbzooddc`, região `eu-west-1`, PostgreSQL 17). A ligação GitHub está confirmada para `edmundokutuzov333/prively`, branch de produção `main`, com aplicação de migrations de produção activa.
+- As **259 migrations** do repositório estão registadas no projecto. O backend tem 136 tabelas públicas e todas têm RLS; os 4 buckets de Storage são privados; as 36 Edge Functions estão activas. O segredo interno `prively_project_url` coincide com o URL do projecto novo.
+- A migration `20261210141000_phase10_rpc_least_privilege` está aplicada. A verificação remota confirmou que `anon` não pode executar `accept_communication_privacy`, `send_message_guarded`, `set_public_feature_flag` ou `guard_wallet_production`; `ledger_immutable` tem `search_path` fixo. A única função `SECURITY DEFINER` ainda executável por `anon` é `get_public_feature_flags()`, que devolve flags públicas.
+- Na consola Auth do projecto novo, CAPTCHA está desligado e a protecção contra palavras-passe comprometidas também está desligada; o painel indica que esta última requer configuração do fornecedor de email. Estes controlos continuam bloqueios de segurança.
+- O projecto Supabase antigo `gaonupelgtpfthouyobh` continua inacessível pela conta ligada. Não foram copiados utilizadores, canais, publicações, saldos ou outros dados do projecto antigo: a migração confirmada cobre schema, funções e configuração do projecto novo.
+- O frontend Vercel fica sem deploy nesta fase, conforme pedido. `.github/workflows/deploy.yml` é manual e não foi executado. O smoke não substitui o teste de um URL real.
+- O workflow de backup continua sem execução bem-sucedida comprovada e o restore drill não foi feito. Não há projecto separado de staging; branching automático do Supabase GitHub exige plano Pro.
+- Permanecem bloqueados a abertura pública, revisão jurídica, publicação final de Termos/Privacidade, fornecedor de KYC, pagamentos de produção, detecção de conteúdo ilegal, equipa humana de moderação/suporte, teste de segurança externo, backups e recuperação validados.
+- Os Termos v1.0.0 especificam 10% de comissão sobre gorjetas, enquanto o modelo comercial fornecido propõe 20%. A taxa não foi alterada: uma mudança exige nova versão dos Termos, revisão e nova aceitação.
+- As credenciais de fornecedores incluídas no material de entrada não foram reutilizadas e devem ser rodadas antes da produção.
 
 ## Stack
 
@@ -437,33 +441,13 @@ Após o hardening:
 - public tables sem policy: 0
 - buckets públicos: 0
 
-Ainda existem avisos explícitos e conhecidos:
-- extension_in_public: 1
-- auth_leaked_password_protection: 1
-- authenticated_security_definer_function_executable: 153
-- multiple_permissive_policies: 72
-- unindexed_foreign_keys: 55
-- unused_index: 130
+Findings actuais dos Supabase Advisors no projecto novo:
 
-Os 153 SECURITY DEFINER correspondem sobretudo a RPCs autenticados intencionalmente, com search_path definido e autorização server-side. Os RPCs SECURITY DEFINER anteriormente executáveis como anon foram endurecidos e o advisor já não reporta esse finding. Os 72 avisos de policies permissivas resultam principalmente da camada histórica de acesso administrativo que ainda suporta o Control Room. Estes avisos não foram mascarados nem convertidos artificialmente em OK. A lista de exceções está documentada em docs/production-security-exceptions.md.
+- Segurança: `anon_security_definer_function_executable` = 1 (`get_public_feature_flags()`, allowlist pública); `authenticated_security_definer_function_executable` = 191; `extension_in_public` = 2 (`citext` e `pg_net`).
+- Desempenho: `auth_rls_initplan` = 9; `multiple_permissive_policies` = 64; `unindexed_foreign_keys` = 60; `unused_index` = 139; `duplicate_index` = 1.
+- O advisor de health não devolveu findings. As 191 funções `SECURITY DEFINER` acessíveis a `authenticated` continuam uma superfície que exige revisão de autorização por função; não são automaticamente consideradas seguras por estarem autenticadas.
+- A função `get_public_feature_flags()` é a única ainda executável por `anon`; a verificação remota dos quatro RPCs endurecidos e de `ledger_immutable` está registada acima. Protecção contra palavras-passe comprometidas e CAPTCHA continuam desligados na consola Auth.
 
-### Deploy
-
-O Supabase está aplicado e as Edge Functions estão activas.
-
-O frontend Vercel permanece não certificado para o commit final: a API de status do GitHub continua a devolver statuses=[] e o projecto Prively não aparece na listagem actual da equipa KUTUZOV no conector Vercel. Portanto, não foi declarado um deploy frontend como verde sem evidência.
-
-A especificação exige que o deploy só seja considerado pronto quando o caminho de CI/CD e os requisitos externos estiverem validados. fileciteturn651file0L827-L909
-
-## Estado após a auditoria integral da especificação
-
-A especificação oficial foi relida da página 1 à página 36, incluindo o Anexo A, o Anexo B e as tabelas e imagens incorporadas. A implementação foi confrontada com as fases 0 a 4, com a lista completa de funcionalidades e com as condições de abertura ao público. A suite `spec_alignment_native_test.sql` cobre contratos de tabelas, RPCs, segurança, RLS, Storage privado, carteira e flags de funcionalidades que dependem de providers externos.
-
-O backend remoto responde com os contratos necessários para identidade, consentimento, KYC, conteúdo, visibilidade, social graph, chat, monetização, escrow, loja, sorteios, fidelidade, rankings, analytics, CRM, metas, referral, agency, suporte, compliance, auditoria, watermark, recomendações e controlos de gasto. A UI expõe as superfícies correspondentes apenas quando o backend e as integrações necessárias existem.
-
-As funcionalidades que dependem de fornecedores externos ainda não certificados permanecem fechadas no produto: LiveKit, Push/VAPID, tradução automática, assistente IA, legendas automáticas, desfocagem de rostos e processamento avançado. Isto segue a regra da própria especificação de não mostrar botões que não funcionam nem superfícies fictícias.
-
-Foi também acrescentada uma matriz Playwright para rotas públicas, superfícies protegidas, PWA e selector de idioma. O PWA discreto ganhou shell neutro com título, manifesto e ícone próprios, além de bloqueio global por PIN e tempo de inactividade.
 
 ### Regressão local de migrations
 

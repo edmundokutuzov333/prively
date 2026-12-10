@@ -8,7 +8,7 @@ Prively uses SECURITY DEFINER for server-side domain boundaries where the browse
 
 These functions are required by the architecture in the definitive specification. The hardening requirement is not that every SECURITY DEFINER disappears; it is that they use a fixed search_path, validate auth.uid() and role/ownership, and keep internal helpers non-executable by client roles.
 
-Phase 10 verified that public SECURITY DEFINER functions have an explicit search_path. Internal helpers are revoked from anon/authenticated where they are not client contracts.
+The 2026-12-10 Supabase advisor reports 191 authenticated-executable SECURITY DEFINER functions and one anon-executable function. Live verification confirms the anon function is `get_public_feature_flags()`; the Phase 10 migration revoked anon access to the guarded privacy, messaging and feature-flag mutation RPCs, revoked client execution of the wallet trigger helper, and fixed the `ledger_immutable` search_path. The 191 authenticated functions still require per-function authorization review. Internal helpers are revoked from anon/authenticated where they are not client contracts.
 
 ## Multiple permissive RLS policies
 
@@ -20,11 +20,16 @@ The remaining debt should be reduced by a future RBAC policy consolidation migra
 
 ## Extension in public
 
-citext remains in public because the domain model uses citext columns and the current schema/migrations depend on that namespace. Moving it requires a coordinated type/schema migration and regression across existing columns.
+The current target advisor reports two extensions in `public`: `citext` and `pg_net`. `citext` backs domain columns and requires a coordinated type/schema migration to move. `pg_net` is also still in `public`; its relocation has not been tested.
 
 ## Leaked password protection
 
-The Supabase Auth advisor reports leaked password protection as disabled. This is an external Supabase Auth configuration item and is intentionally left as a launch blocker rather than falsely represented as solved in repository code.
+The Supabase Auth Attack Protection panel on the current target confirms leaked-password protection is disabled and directs the operator to configure the email provider. CAPTCHA protection is also disabled. These are open launch blockers, not repository-only settings, and have not been represented as solved in code.
+
+
+## Current Supabase advisor snapshot (2026-12-10)
+
+Security: `extension_in_public` 2, `anon_security_definer_function_executable` 1, and `authenticated_security_definer_function_executable` 191. Performance: `auth_rls_initplan` 9, `multiple_permissive_policies` 64, `unindexed_foreign_keys` 60, `unused_index` 139, and `duplicate_index` 1. The health advisor returned no findings. These are the latest counts from the new project; the README lists which items remain under review.
 
 ## Performance informational findings
 
