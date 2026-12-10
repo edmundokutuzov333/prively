@@ -224,6 +224,149 @@ export function Phase9ClientGiveawaysPage() {
   </PageFrame>;
 }
 
+function giveawayDateInput(value: Date) {
+  return new Date(value.getTime() - value.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+export function Phase9CreatorGiveawaysPage() {
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [channelId, setChannelId] = useState('');
+  const [rows, setRows] = useState<GiveawayRow[]>([]);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [startsAt, setStartsAt] = useState(() => giveawayDateInput(new Date(Date.now() + 5 * 60_000)));
+  const [endsAt, setEndsAt] = useState(() => giveawayDateInput(new Date(Date.now() + 7 * 24 * 60 * 60_000)));
+  const [winnerCount, setWinnerCount] = useState('1');
+  const [requiresSubscription, setRequiresSubscription] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = async () => {
+    if (!supabase) {
+      setError('A ligação à base de dados não está configurada.');
+      return;
+    }
+    try {
+      const [channelRows, giveawayRows] = await Promise.all([
+        phase9Rows<Channel>(supabase, 'channels', 'id,display_name,handle'),
+        phase9Rows<GiveawayRow>(supabase, 'giveaways', 'id,channel_id,title,description,winner_count,starts_at,ends_at,requires_subscription,status'),
+      ]);
+      setChannels(channelRows);
+      setRows(giveawayRows);
+      if (!channelId && channelRows[0]) setChannelId(channelRows[0].id);
+    } catch (value) {
+      setError(value instanceof Error ? value.message : 'Falha ao carregar os sorteios.');
+    }
+  };
+
+  useEffect(() => { void load(); }, []);
+
+  const create = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy('create');
+    setError(null);
+    setNotice(null);
+    try {
+      const starts = new Date(startsAt);
+      const ends = new Date(endsAt);
+      const winners = Number(winnerCount);
+      if (!channelId) throw new Error('Escolhe um canal antes de criar o sorteio.');
+      if (!title.trim() || title.trim().length > 120) throw new Error('O título deve ter entre 1 e 120 caracteres.');
+      if (description.length > 1000) throw new Error('A descrição não pode ultrapassar 1000 caracteres.');
+      if (!Number.isFinite(starts.getTime()) || !Number.isFinite(ends.getTime()) || starts.getTime() <= Date.now() || ends <= starts) {
+        throw new Error('Escolhe uma data futura e um encerramento posterior ao início.');
+      }
+      if (!Number.isInteger(winners) || winners < 1 || winners > 20) throw new Error('Escolhe entre 1 e 20 vencedores.');
+      await phase9Rpc('create_giveaway', {
+        _channel: channelId,
+        _title: title.trim(),
+        _description: description.trim() || null,
+        _starts: starts.toISOString(),
+        _ends: ends.toISOString(),
+        _winner_count: winners,
+        _requires_subscription: requiresSubscription,
+      });
+      setTitle('');
+      setDescription('');
+      setNotice('Sorteio criado e guardado no servidor.');
+      await load();
+    } catch (value) {
+      setError(value instanceof Error ? value.message : 'Não foi possível criar o sorteio.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const draw = async (giveaway: GiveawayRow) => {
+    setBusy(giveaway.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const winners = await phase9Rpc<string[]>('draw_giveaway', { _giveaway: giveaway.id });
+      const selectedCount = Array.isArray(winners) ? winners.length : 0;
+      setNotice(`Sorteio concluído pelo servidor: ${selectedCount} vencedor(es).`);
+      await load();
+    } catch (value) {
+      setError(value instanceof Error ? value.message : 'Não foi possível concluir o sorteio.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return <PageFrame icon={Gift} eyebrow="Estúdio · Sorteios" title="Sorteios da criadora" intro="As inscrições e a selecção dos vencedores são validadas no servidor e registadas na auditoria.">
+    <ErrorBox message={error} />
+    {notice ? <p role="status" className="mt-4 text-sm text-ok">{notice}</p> : null}
+    <Ficha className="mt-5">
+      <form onSubmit={create} className="grid gap-3 md:grid-cols-2">
+        <label className="grid gap-2 text-sm text-bone-300 md:col-span-2">Canal
+          <select value={channelId} onChange={(event) => setChannelId(event.target.value)} required className="min-h-11 rounded-[2px] bg-ink-800 px-3 text-bone-50">
+            <option value="">Escolhe um canal</option>
+            {channels.map((channel) => <option key={channel.id} value={channel.id}>{channel.display_name} · @{channel.handle}</option>)}
+          </select>
+        </label>
+        <label className="grid gap-2 text-sm text-bone-300 md:col-span-2">Título
+          <input value={title} onChange={(event) => setTitle(event.target.value)} required minLength={1} maxLength={120} className="min-h-11 rounded-[2px] bg-ink-800 px-3 text-bone-50" />
+        </label>
+        <label className="grid gap-2 text-sm text-bone-300 md:col-span-2">Descrição
+          <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={1000} rows={3} className="rounded-[2px] bg-ink-800 p-3 text-bone-50" />
+        </label>
+        <label className="grid gap-2 text-sm text-bone-300">Início
+          <input type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} required className="min-h-11 rounded-[2px] bg-ink-800 px-3 text-bone-50" />
+        </label>
+        <label className="grid gap-2 text-sm text-bone-300">Encerramento
+          <input type="datetime-local" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} required className="min-h-11 rounded-[2px] bg-ink-800 px-3 text-bone-50" />
+        </label>
+        <label className="grid gap-2 text-sm text-bone-300">Número de vencedores
+          <input type="number" value={winnerCount} onChange={(event) => setWinnerCount(event.target.value)} required min={1} max={20} step={1} className="min-h-11 rounded-[2px] bg-ink-800 px-3 text-bone-50" />
+        </label>
+        <label className="flex min-h-11 items-center gap-3 text-sm text-bone-300">
+          <input type="checkbox" checked={requiresSubscription} onChange={(event) => setRequiresSubscription(event.target.checked)} />
+          Exigir subscrição activa
+        </label>
+        <Botao type="submit" loading={busy === 'create'} disabled={!channelId}>Criar sorteio</Botao>
+      </form>
+    </Ficha>
+    <div className="mt-6 grid gap-3">
+      {rows.map((giveaway) => {
+        const canDraw = giveaway.status !== 'drawn' && new Date(giveaway.ends_at).getTime() <= Date.now();
+        return <Ficha key={giveaway.id}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="text-bone-50">{giveaway.title}</p>
+              {giveaway.description ? <p className="mt-1 text-sm text-bone-400">{giveaway.description}</p> : null}
+              <p className="mt-2 text-xs text-bone-500">{giveaway.winner_count} vencedor(es) · {giveaway.requires_subscription ? 'Subscrição exigida' : 'Aberto a todos'} · {giveaway.status}</p>
+              <p className="mt-1 text-xs text-bone-500">Encerra em {new Date(giveaway.ends_at).toLocaleString('pt-MZ')}</p>
+            </div>
+            {canDraw ? <Botao type="button" loading={busy === giveaway.id} onClick={() => void draw(giveaway)}>Sortear agora</Botao> : null}
+          </div>
+        </Ficha>;
+      })}
+      {!rows.length ? <EstadoVazio title="Ainda não criaste sorteios" body="Cria o primeiro sorteio acima. As entradas e os vencedores serão verificados pelo servidor." /> : null}
+    </div>
+  </PageFrame>;
+}
+
 export function Phase9ClientLoyaltyPage() {
   const [points,setPoints]=useState(0);const [lifetime,setLifetime]=useState(0);const [streak,setStreak]=useState({current_days:0,longest_days:0});const [missions,setMissions]=useState<MissionRow[]>([]);const [progress,setProgress]=useState<Record<string,number>>({});const [badges,setBadges]=useState<BadgeRow[]>([]);const [ownedBadgeIds,setOwnedBadgeIds]=useState<string[]>([]);const [error,setError]=useState<string|null>(null);
   const load=async()=>{if(!supabase)return;try{const [lp,st,ms,mp,bs,ubs]=await Promise.all([phase9Rows<{points:number;lifetime_points:number}>(supabase,'loyalty_points','points,lifetime_points'),phase9Rows<{current_days:number;longest_days:number}>(supabase,'streaks','current_days,longest_days'),phase9Rows<MissionRow>(supabase,'missions','id,code,name_key,description_key,target,points_reward,active'),phase9Rows<{mission_id:string;progress:number}>(supabase,'mission_progress','mission_id,progress'),phase9Rows<BadgeRow>(supabase,'badges','id,code,name_key,description_key,points_threshold,price,active'),phase9Rows<{badge_id:string}>(supabase,'user_badges','badge_id')]);setPoints(lp[0]?.points??0);setLifetime(lp[0]?.lifetime_points??0);setStreak(st[0]??{current_days:0,longest_days:0});setMissions(ms.filter(m=>m.active));setProgress(Object.fromEntries(mp.map(m=>[m.mission_id,m.progress])));setBadges(bs.filter(b=>b.active));setOwnedBadgeIds(ubs.map(b=>b.badge_id));}catch(e){setError(e instanceof Error?e.message:'Falha ao carregar fidelidade.');}};

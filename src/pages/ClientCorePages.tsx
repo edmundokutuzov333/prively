@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Compass, FilmStrip, GearSix, LockKey, Money, ShoppingBagOpen } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { Ficha } from '@/design/Ficha';
@@ -437,13 +437,14 @@ export function ClientFeedCorePage() {
   </PageFrame>;
 }
 
-export function ClientProfileCorePage({ handle }: { handle: string }) {
+export function ClientProfileCorePage({ handle, forceSubscribe = false }: { handle: string; forceSubscribe?: boolean }) {
   const [channel, setChannel] = useState<Channel | null>(null);
   const [posts, setPosts] = useState<{ id: string; caption: string | null; visibility: string; price: number | null; is_story: boolean }[]>([]);
   const [tiers, setTiers] = useState<{ id: string; name: string; rank: number; price_month: number; discounts: Record<string, number> }[]>([]);
   const [selectedTier, setSelectedTier] = useState<{ id: string; name: string; rank: number; price_month: number; discounts: Record<string, number> } | null>(null);
   const [period, setPeriod] = useState(1);
   const [showSubscribe, setShowSubscribe] = useState(false);
+  const autoSubscribeHandled = useRef(false);
   const [subscribing, setSubscribing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -480,12 +481,19 @@ export function ClientProfileCorePage({ handle }: { handle: string }) {
     if (postsResult.error) throw postsResult.error;
     if (tierResult.error) throw tierResult.error;
     setPosts(postsResult.data ?? []);
-    setTiers((tierResult.data ?? []) as typeof tiers);
+    const loadedTiers = (tierResult.data ?? []) as typeof tiers;
+    setTiers(loadedTiers);
+    if (forceSubscribe && !autoSubscribeHandled.current && loadedTiers[0]) {
+      autoSubscribeHandled.current = true;
+      setSelectedTier(loadedTiers[0]);
+      setPeriod(1);
+      setShowSubscribe(true);
+    }
   };
 
   useEffect(() => {
     void load().catch((value: unknown) => setError(platformErrorKey(value)));
-  }, [handle]);
+  }, [handle, forceSubscribe]);
 
   const subscribe = async () => {
     if (!selectedTier || subscribing) return;
