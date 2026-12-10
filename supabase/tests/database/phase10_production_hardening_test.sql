@@ -92,6 +92,20 @@ with checks as (
   union all select 'worker_vault_url_uses_migrated_project',
     coalesce((select decrypted_secret='https://tvkxbgmdwgnxpbzooddc.supabase.co'
       from vault.decrypted_secrets where name='prively_project_url'),false)
+  union all select 'rls_auth_uid_initplan_hardened',
+    not exists (
+      select 1 from pg_policies
+      where schemaname = 'public'
+        and (
+          (qual ilike '%auth.uid()%'
+            and qual not ilike '%( SELECT auth.uid()%'
+            and qual not ilike '%(select auth.uid()%')
+          or
+          (with_check ilike '%auth.uid()%'
+            and with_check not ilike '%( SELECT auth.uid()%'
+            and with_check not ilike '%(select auth.uid()%')
+        )
+    )
   union all select 'health_contract',
     to_regprocedure('public.get_health_probe()') is not null
 )
