@@ -25,6 +25,8 @@ const publicRoutes = [
 
 const clientProtectedRoutes = [
   '/descobrir',
+  '/c/teste/assinar',
+  '/c/teste/p/poste',
   '/feed',
   '/mensagens',
   '/notificacoes',

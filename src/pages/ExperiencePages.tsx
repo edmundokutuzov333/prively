@@ -87,7 +87,8 @@ type SignedMedia = {
 };
 
 export function ClientPostPage() {
-  const { id } = useParams();
+  const { id, postId } = useParams();
+  const resolvedPostId = postId ?? id;
   const { t } = useTranslation();
   const [post, setPost] = useState<PostDetail | null>(null);
   const [media, setMedia] = useState<SignedMedia[]>([]);
@@ -97,7 +98,7 @@ export function ClientPostPage() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const load = async () => {
-    if (!id) {
+    if (!resolvedPostId) {
       setError('notFound');
       setLoading(false);
       return;
@@ -107,7 +108,7 @@ export function ClientPostPage() {
     const postResult = await sb
       .from('posts')
       .select('id,caption,visibility,price,status,publish_at,expires_at,is_story,blurhash')
-      .eq('id', id)
+      .eq('id', resolvedPostId)
       .maybeSingle();
 
     if (postResult.error || !postResult.data) {
@@ -119,7 +120,7 @@ export function ClientPostPage() {
     const mediaResult = await sb
       .from('media_assets')
       .select('id,kind,thumb_blur_path,watermark_enabled,watermark_text')
-      .eq('post_id', id)
+      .eq('post_id', resolvedPostId)
       .is('deleted_at', null)
       .order('created_at', { ascending: true });
 
@@ -179,7 +180,7 @@ export function ClientPostPage() {
 
   useEffect(() => {
     void load();
-  }, [id]);
+  }, [resolvedPostId]);
 
   const unlockPpv = async () => {
     if (!post || post.visibility !== 'ppv' || post.price === null || unlocking) return;

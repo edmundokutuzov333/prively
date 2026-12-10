@@ -25,7 +25,6 @@ import { AuthPage } from '@/pages/AuthPage';
 import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { FeatureRouteResolver } from '@/app/routes';
 import BecomeCreator from '@/features/public/BecomeCreator';
-import CreatorProfile from '@/features/client/CreatorProfile';
 import CreatorProfileEditor from '@/features/creator/Profile';
 import { InfoPage } from '@/pages/InfoPage';
 import { SurfaceStatePage } from '@/pages/SurfacePages';
@@ -34,15 +33,13 @@ import {
   ClientPostPage,
   ClientPrivacyPage,
   ClientWalletPage,
-  CreatorAgendaPage,
   CreatorAnalyticsPage,
   CreatorAuctionsPage,
   CreatorEarningsPage,
   CreatorFansPage,
   CreatorRequestsPage,
   CreatorSettingsPage,
-  CreatorStorePage,
-  CreatorStudioPage
+  CreatorStorePage
 } from '@/pages/ExperiencePages';
 import i18n, { supportedLanguages } from '@/lib/i18n';
 import {
@@ -105,6 +102,7 @@ import {
   Phase9CreatorAnalyticsPage,
   Phase9CreatorAuctionsPage,
   Phase9CreatorFansPage,
+  Phase9CreatorGiveawaysPage,
   Phase9CreatorGoalsPage,
   Phase9CreatorPromotionsPage,
   Phase9CreatorReferralPage,
@@ -168,9 +166,9 @@ function Header() {
   </header>;
 }
 
-function ClientProfileRoutePage() {
+function ClientProfileRoutePage({ forceSubscribe = false }: { forceSubscribe?: boolean } = {}) {
   const { handle = '' } = useParams<{ handle: string }>();
-  return <ClientProfileCorePage handle={handle} />;
+  return <ClientProfileCorePage handle={handle} forceSubscribe={forceSubscribe} />;
 }
 
 function ClientWorkspaceSurface() {
@@ -205,7 +203,9 @@ export function App() {
 
         <Route element={<ExperienceGuard />}>
           <Route path="/c/:handle" element={<ClientWorkspaceSurface />}>
-            <Route index element={<CreatorProfile />} />
+            <Route index element={<ClientProfileRoutePage />} />
+            <Route path="assinar" element={<ClientProfileRoutePage forceSubscribe />} />
+            <Route path="p/:postId" element={<ClientPostPage />} />
           </Route>
           <Route path="/estudio" element={<CreatorWorkspaceSurface />}>
             <Route path="conteudo" element={<ContentStudioPage />} />
@@ -217,7 +217,6 @@ export function App() {
           <Route element={<WorkspaceLayout variant="client" />}>
             <Route path="/descobrir" element={<ClientDiscoverCorePage />} />
             <Route path="/feed" element={<ClientFeedCorePage />} />
-            <Route path="/c/:handle" element={<ClientProfileRoutePage />} />
             <Route path="/post/:id" element={<ClientPostPage />} />
             <Route path="/mensagens" element={<Phase7MessagesPage />} />
             <Route path="/mensagens/:id" element={<Phase7MessagePage />} />
@@ -282,9 +281,9 @@ export function App() {
             <Route path="/stories" element={<ClientStoriesCorePage />} />
           </Route>
           <Route element={<WorkspaceLayout variant="creator" />}>
-            <Route path="/estudio" element={<CreatorStudioPage />} />
+            <Route path="/estudio" element={<ContentStudioPage />} />
             <Route path="/estudio/loja" element={phase9RoutesEnabled ? <Phase9CreatorStorePage /> : phase3RoutesEnabled ? <CreatorStoreAdvancedPage /> : <CreatorStorePage />} />
-            <Route path="/estudio/agenda" element={<CreatorAgendaPage />} />
+            <Route path="/estudio/agenda" element={<Phase8CreatorMeetingsPage />} />
             <Route path="/estudio/fas" element={phase9RoutesEnabled ? <Phase9CreatorFansPage /> : phase3RoutesEnabled ? <CreatorFansAdvancedPage /> : <CreatorFansPage />} />
             <Route path="/estudio/mensagens" element={<Phase7MessagesPage />} />
             <Route path="/estudio/mensagens/:id" element={<Phase7MessagePage />} />
@@ -319,7 +318,7 @@ export function App() {
             <Route path="/estudio/promocoes" element={<Phase9CreatorPromotionsPage />} />
             <Route path="/estudio/mensagens" element={<Phase7MessagesPage />} />
             <Route path="/estudio/mensagens-pagas" element={<CreatorAutoRepliesPage />} />
-            <Route path="/estudio/sorteios" element={<CreatorEngagementPage />} />
+            <Route path="/estudio/sorteios" element={<Phase9CreatorGiveawaysPage />} />
             {liveRoutesEnabled ? <Route path="/estudio/chamadas" element={<CreatorLiveStudioPage />} /> : null}
             <Route path="/estudio/encontros" element={<Phase8CreatorMeetingsPage />} />
             <Route path="/estudio/seguranca" element={<CreatorSafetyControlsPage />} />
