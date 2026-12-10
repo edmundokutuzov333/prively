@@ -336,6 +336,7 @@ A Fase 10 implementa o hardening previsto no documento: TypeScript strict, audit
 - Todos os buckets de Storage continuam privados.
 - security_rate_limits aplica limites server-side a reports, topups, payouts e mensagens, com limpeza automática.
 - Os contratos financeiros de entrada, encontrados sem EXECUTE para authenticated, foram restaurados. Os guards de autorização permanecem dentro das funções.
+- has_current_creator_terms() e has_legal_acceptance() agora limitam a consulta à conta autenticada, mantendo o acesso de serviço necessário. A regressão Phase 10 comprova isolamento entre utilizadores.
 - O production readiness pipeline não liga o lançamento automaticamente.
 
 ### Production Readiness Gate
