@@ -29,9 +29,11 @@ The Supabase Auth Attack Protection panel on the current target confirms leaked-
 
 ## Current Supabase advisor snapshot (2026-12-10)
 
-Security: `extension_in_public` 2, `anon_security_definer_function_executable` 1, and `authenticated_security_definer_function_executable` 191. Performance: `auth_rls_initplan` 9, `multiple_permissive_policies` 64, `unindexed_foreign_keys` 60, `unused_index` 139, and `duplicate_index` 1. The health advisor returned no findings. These are the latest counts from the new project; the README lists which items remain under review.
+Security: `extension_in_public` 2, `anon_security_definer_function_executable` 1, and `authenticated_security_definer_function_executable` 191. Performance warnings: `auth_rls_initplan` 0, `multiple_permissive_policies` 64, and `duplicate_index` 0. Performance informational findings: `unindexed_foreign_keys` 60 and `unused_index` 139. The health advisor returned no findings. These are the latest counts from the new project; the README lists which items remain under review.
 
 ## Performance informational findings
+
+The 2026-12-10 migration run rechecked the target after correcting nine policies and one duplicate index. Direct auth.uid() policy findings are now zero; Phase 12's named follow-count index remains present.
 
 Unindexed foreign keys and unused indexes are tracked separately from security blockers. Some indexes belong to newly introduced domains with little or no production traffic. Removing them prematurely can regress the intended access paths.
 
