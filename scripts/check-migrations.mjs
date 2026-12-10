@@ -60,7 +60,9 @@ const historicalDuplicateNames = new Set([
   "phase7_rls_block_oracle_hardening",
   "phase7_security_lint_cleanup",
   "phase7_security_performance_hardening",
-  "phase7_social_realtime_communication"
+  "phase7_social_realtime_communication",
+  // Supabase integration and the direct migration tool registered the same idempotent migration at two timestamps.
+  "phase10_supabase_project_url"
 ]);
 
 for (const file of files) {
