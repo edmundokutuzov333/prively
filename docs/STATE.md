@@ -1,6 +1,22 @@
 # Prively STATE
 
-Updated: 2026-10-01
+Updated: 2026-12-11
+
+## Current Supabase and release state
+
+- The active project is `prively` in organization Burlas. All 263 repository migrations are registered; 136 of 136 public tables have RLS; all four Storage buckets are private; all 36 Edge Functions are active.
+- The new project contains 0 Auth users, 0 `media_assets` rows and 0 Storage objects. The schema and functions were migrated; business records and files from the previous Supabase project were not.
+- The previous Supabase project is not visible to the connected account. Its Auth, database and Storage data remain unavailable until access or a complete export is provided.
+- `production.launch_enabled=false` and `wallet.production_enabled=false`. CAPTCHA and leaked-password protection still require provider configuration.
+- Tip commission is confirmed at 10%. Live server settings and Creator Terms v1.0.0 agree; the older 20% tip proposal is superseded.
+- The user deferred Vercel deployment. No public frontend URL is configured; the production browser smoke step is skipped.
+- Main contains the bounded Streamtape retry and creator-studio queue fix. Its code was validated by the full CI run on the code commit: 154 E2E/accessibility checks passed (one skipped) and 13 Edge Function contract checks passed. The new Edge Function code has not been deployed after that commit, in accordance with the deferred deployment request.
+
+## Historical phase snapshots
+
+The phase notes below were last written on 2026-10-01 against the previous Supabase project. Their references to production deployments, populated assets or older migration totals are historical evidence, not verification of the new project. The previous Supabase project remains inaccessible to the connected account.
+
+---
 
 ## Fase 1
 Status: IMPLEMENTED / FINAL CI GATE PENDING
