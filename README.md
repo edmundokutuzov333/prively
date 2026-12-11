@@ -22,7 +22,7 @@ A documentação funcional anexada ao projecto é a fonte de verdade para arquit
 - O frontend Vercel fica sem deploy nesta fase, conforme pedido. `.github/workflows/deploy.yml` é manual e não foi executado. O smoke não substitui o teste de um URL real.
 - O workflow de backup continua sem execução bem-sucedida comprovada e o restore drill não foi feito. Não há projecto separado de staging; branching automático do Supabase GitHub exige plano Pro.
 - Permanecem bloqueados a abertura pública, revisão jurídica, publicação final de Termos/Privacidade, fornecedor de KYC, pagamentos de produção, detecção de conteúdo ilegal, equipa humana de moderação/suporte, teste de segurança externo, backups e recuperação validados.
-- Os Termos v1.0.0 especificam 10% de comissão sobre gorjetas, enquanto o modelo comercial fornecido propõe 20%. A taxa não foi alterada: uma mudança exige nova versão dos Termos, revisão e nova aceitação.
+- A política aprovada de gorjetas é 10%; a proposta de 20% no modelo comercial foi substituída por esta decisão. Os Termos v1.0.0 e `platform_settings` coincidem: 20% por defeito, 10% em gorjetas e 0% em encontros.
 - As credenciais de fornecedores incluídas no material de entrada não foram reutilizadas e devem ser rodadas antes da produção.
 
 ## Stack

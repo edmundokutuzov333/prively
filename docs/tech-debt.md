@@ -29,7 +29,7 @@ The retry contract is now bounded to two upload attempts. Transient and expired-
 
 Credential values from the supplied attachments were not copied into the repository. They must be revoked and replaced before being configured in the new project because they were disclosed in the task material.
 
-The supplied creator terms set the tip commission to 10%, while the product monetization specification says 20%. The live `platform_settings` currently matches the terms: 20% default, 10% tips and 0% meetings. Keep `production.launch_enabled` off until the business owner approves one tip rate and the creator terms and server-side settings use the same value.
+The approved tip commission is 10%; the product monetization specification's 20% proposal is superseded by the user's decision on 2026-12-11. The live `platform_settings` and Creator Terms v1.0.0 already match: 20% default, 10% tips and 0% meetings. No database migration is needed for this decision. Legal review and the other launch gates remain separate blockers.
 
 - No legacy data export or restore has been verified.
 - No separate staging project or provider restore drill exists.

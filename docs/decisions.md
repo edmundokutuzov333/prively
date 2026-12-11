@@ -117,3 +117,14 @@
 **Decisão:** criar as novas páginas em `src/features`, com cinco ficheiros por página, registry lazy em `src/app/routes.tsx` e constantes centralizadas em `src/lib/routes.ts`. O routing legado continua em `src/app/App.tsx`.
 
 **Consequência:** a estrutura nova pode receber a implementação funcional do Superprompt 2 sem uma migração destrutiva das superfícies existentes.
+
+
+## ADR-019: Comissão de gorjetas fixada em 10%
+
+**Data:** 2026-12-11
+
+**Contexto:** o modelo de monetização inicial propunha 20% para gorjetas, enquanto os Termos da Criadora v1.0.0 e a configuração do novo Supabase já definiam 10%.
+
+**Decisão:** a comissão de gorjetas é 10%. A proposta de 20% para gorjetas fica substituída. As demais taxas mantêm-se em 20% por defeito, e encontros sociais continuam sem comissão ou pagamento pela plataforma.
+
+**Consequência:** `platform_settings.commission.by_kind.tip` permanece em `0.10`; não é necessária migration de comissão. A revisão jurídica dos Termos e os restantes gates de lançamento continuam pendentes.
