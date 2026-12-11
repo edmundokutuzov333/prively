@@ -111,6 +111,81 @@ with checks as (
     and to_regclass('public.follows_channel_idx') is null
   union all select 'health_contract',
     to_regprocedure('public.get_health_probe()') is not null
+
+  union all select 'duplicate_admin_select_policies_removed',
+    not exists (
+      select 1
+      from pg_policies duplicate
+      join pg_policies canonical
+        on canonical.schemaname = duplicate.schemaname
+       and canonical.tablename = duplicate.tablename
+       and canonical.roles = duplicate.roles
+       and canonical.qual is not distinct from duplicate.qual
+      where duplicate.schemaname = 'public'
+        and duplicate.policyname = 'admin_read_all'
+        and duplicate.cmd = 'SELECT'
+        and (
+          (canonical.policyname = 'admin_manage_all' and canonical.cmd = 'ALL')
+          or (duplicate.tablename = 'balances'
+            and canonical.policyname = 'balances_admin_read'
+            and canonical.cmd = 'SELECT')
+          or (duplicate.tablename = 'ledger_entries'
+            and canonical.policyname = 'ledger_admin_read'
+            and canonical.cmd = 'SELECT')
+        )
+    )
+  union all select 'admin_manage_all_policies_preserved',
+    (select count(*) = 19
+     from pg_policies
+     where schemaname = 'public'
+       and tablename = any(array[
+         'auto_replies','availability_slots','follows','hidden_from',
+         'live_tickets','media_assets','point_events','poll_options',
+         'poll_votes','polls','posts','ppv_purchases','profiles','receipts',
+         'spend_limits','subscription_tiers','subscriptions','tips','wishlist'
+       ])
+       and policyname = 'admin_manage_all'
+       and cmd = 'ALL'
+       and roles = array['authenticated']::name[]
+       and qual ilike '%private.is_platform_admin%'
+       and with_check ilike '%private.is_platform_admin%')
+  union all select 'specific_finance_admin_reads_preserved',
+    not exists (
+      select 1 from pg_policies
+      where schemaname = 'public'
+        and tablename in ('balances','ledger_entries')
+        and policyname = 'admin_read_all'
+    )
+    and exists (
+      select 1 from pg_policies
+      where schemaname = 'public' and tablename = 'balances'
+        and policyname = 'balances_admin_read' and cmd = 'SELECT'
+        and qual ilike '%private.is_platform_admin%'
+    )
+    and exists (
+      select 1 from pg_policies
+      where schemaname = 'public' and tablename = 'ledger_entries'
+        and policyname = 'ledger_admin_read' and cmd = 'SELECT'
+        and qual ilike '%private.is_platform_admin%'
+    )
+  union all select 'reserved_handles_single_deny_policy',
+    not exists (
+      select 1 from pg_policies
+      where schemaname = 'public'
+        and tablename = 'reserved_handles'
+        and policyname = 'prively_client_deny_reserved_handles'
+    )
+    and exists (
+      select 1 from pg_policies
+      where schemaname = 'public'
+        and tablename = 'reserved_handles'
+        and policyname = 'reserved_handles_deny_authenticated'
+        and cmd = 'ALL'
+        and roles = array['anon','authenticated']::name[]
+        and qual = 'false'
+        and with_check = 'false'
+    )
+
 )
 select *,
   (select count(*) from checks where not ok) as failed_checks,
