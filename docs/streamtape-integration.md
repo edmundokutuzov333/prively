@@ -8,9 +8,9 @@ Streamtape is the Prively video hosting and delivery provider. Backblaze B2 rema
 
 ## Current Supabase status
 
-The active project is `prively` (`tvkxbgmdwgnxpbzooddc`). It has 263 registered migrations and active Streamtape Edge Functions. A live count found no Auth users, media assets or Storage objects. The previous Supabase project is not visible to the connected account, so the former provider records and storage data have not been migrated.
+The active project is prively (ref tvkxbgmdwgnxpbzooddc). It has 263 registered migrations and active Streamtape Edge Functions. A live count found no Auth users, media assets or Storage objects. The user confirmed the previous Supabase project was deleted; its provider records and Storage manifest are unavailable and will not be migrated from that source.
 
-The previous real-provider certification was performed against the legacy project. It does not prove that the new project's provider secrets, B2 access, uploads, polling, playback or authorization work. Provider credentials must be rotated and securely configured before a new real test. No credential values or legacy file identifiers are stored in this document.
+The previous real-provider certification was performed before the source project was deleted. It does not prove that the new project's provider secrets, B2 access, uploads, polling, playback or authorization work. Provider credentials must be rotated and securely configured before a new real test. No credential values or legacy file identifiers are stored in this document.
 
 ## Production architecture
 
