@@ -88,3 +88,26 @@ export function mapStreamtapeError(e:unknown):Error{
 export function isRetryableStatusPollError(error: unknown): boolean {
   return mapStreamtapeError(error) instanceof StreamtapeUnavailableError;
 }
+
+export type StreamtapeUploadRetryDecision = {
+  status: "not_started" | "failed";
+  retry: boolean;
+  retryAfterSeconds: number | null;
+};
+
+export function streamtapeUploadRetryDecision(
+  attempts: number,
+  retryAfterSeconds = 60,
+): StreamtapeUploadRetryDecision {
+  const completedAttempts = Number.isSafeInteger(attempts) && attempts >= 0 ? attempts : 2;
+  const retry = completedAttempts < 2;
+  const delay = Number.isSafeInteger(retryAfterSeconds) && retryAfterSeconds > 0
+    ? retryAfterSeconds
+    : 60;
+
+  return {
+    status: retry ? "not_started" : "failed",
+    retry,
+    retryAfterSeconds: retry ? delay : null,
+  };
+}

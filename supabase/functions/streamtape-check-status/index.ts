@@ -1,6 +1,6 @@
 import { jsonResponse, optionsResponse } from "../_shared/cors.ts";
 import { requireUser, serviceClient } from "../_shared/auth.ts";
-import { fileInfo, isRetryableStatusPollError, mapStreamtapeError, remoteStatus, StreamtapeAuthError, StreamtapeRejectedError } from "../_shared/streamtape.ts";
+import { fileInfo, isRetryableStatusPollError, mapStreamtapeError, remoteStatus, StreamtapeAuthError, StreamtapeRejectedError, streamtapeUploadRetryDecision } from "../_shared/streamtape.ts";
 
 Deno.serve(async (request)=>{
   if(request.method==="OPTIONS") return optionsResponse(request);
@@ -52,8 +52,14 @@ Deno.serve(async (request)=>{
         if(updateError) throw new Error("streamtape_ready_state_update_failed");
         return jsonResponse({ok:true,upload_id:asset.streamtape_upload_id,status:"ready",file_id:state.fileId},200,request);
       }
-      await serviceClient().from("media_assets").update({streamtape_status:"failed",streamtape_last_error:(state.message??state.rawStatus).slice(0,500),streamtape_last_checked_at:new Date().toISOString()}).eq("id",asset.id);
-      return jsonResponse({ok:false,upload_id:asset.streamtape_upload_id,status:"failed",provider_status:state.rawStatus,code:"streamtape_upload_failed",retry:Number(asset.streamtape_attempts??0)<2},422,request);
+      const decision=streamtapeUploadRetryDecision(Number(asset.streamtape_attempts??0),60);
+      const {error:updateError}=await serviceClient().from("media_assets").update({
+        streamtape_status:decision.status,
+        streamtape_last_error:(state.message??state.rawStatus).slice(0,500),
+        streamtape_last_checked_at:new Date().toISOString()
+      }).eq("id",asset.id).eq("streamtape_status",asset.streamtape_status);
+      if(updateError) return jsonResponse({code:"streamtape_state_update_failed",retry:true,retry_after_seconds:60},503,request);
+      return jsonResponse({ok:false,upload_id:asset.streamtape_upload_id,status:decision.status,provider_status:state.rawStatus,code:"streamtape_upload_failed",retry:decision.retry,retry_after_seconds:decision.retryAfterSeconds??undefined},422,request);
     }catch(error){
       const mapped=mapStreamtapeError(error);
       if(isRetryableStatusPollError(mapped)){
@@ -74,7 +80,7 @@ Deno.serve(async (request)=>{
         return jsonResponse({ok:false,upload_id:asset.streamtape_upload_id,status:"failed",code:mapped.code,retry:false},mapped instanceof StreamtapeAuthError?502:422,request);
       }
       await serviceClient().from("media_assets").update({streamtape_status:"failed",streamtape_last_error:mapped.message.slice(0,500),streamtape_last_checked_at:new Date().toISOString()}).eq("id",asset.id);
-      return jsonResponse({ok:false,code:(mapped as Error & { code?: string }).code ?? mapped.message,retry:Number(asset.streamtape_attempts??0)<2},422,request);
+      return jsonResponse({ok:false,code:(mapped as Error & { code?: string }).code ?? mapped.message,retry:false},422,request);
     }
   }catch(error){
     const code=error instanceof Error?error.message:"streamtape_status_error";

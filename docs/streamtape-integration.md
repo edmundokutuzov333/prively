@@ -1,16 +1,22 @@
 # Streamtape Video Delivery
 
-Updated: 2026-09-30
+Updated: 2026-12-11
 
 ## Scope
 
-Streamtape is the Prively video hosting and delivery provider. Backblaze B2 remains the private origin for original media.
+Streamtape is the Prively video hosting and delivery provider. Backblaze B2 remains the private origin for original media. This document describes the intended runtime path and separates current new-project verification from historical evidence.
+
+## Current Supabase status
+
+The active project is `prively` (`tvkxbgmdwgnxpbzooddc`). It has 263 registered migrations and active Streamtape Edge Functions. A live count found no Auth users, media assets or Storage objects. The previous Supabase project is not visible to the connected account, so the former provider records and storage data have not been migrated.
+
+The previous real-provider certification was performed against the legacy project. It does not prove that the new project's provider secrets, B2 access, uploads, polling, playback or authorization work. Provider credentials must be rotated and securely configured before a new real test. No credential values or legacy file identifiers are stored in this document.
 
 ## Production architecture
 
-1. Creator uploads the original video to private Backblaze B2.
+1. The creator uploads an original video to private Backblaze B2.
 2. `streamtape-remote-upload` authenticates the creator, verifies ownership and media readiness, and generates a one-hour B2 read URL.
-3. Streamtape Remote Upload fetches the file directly from B2. Prively persists the returned Streamtape upload id and marks the asset as processing.
+3. Streamtape Remote Upload fetches the file directly from B2. Prively persists the returned upload id and marks the asset as processing.
 4. `public.poll_streamtape_uploads()` runs every two minutes through pg_cron and calls `streamtape-check-status` using a Vault-only internal token.
 5. When Streamtape reports completed, Prively confirms the file through `/file/info`, persists `streamtape_file_id`, and marks the asset ready.
 6. `get-video-playback-url` checks the normal media authorization chain before returning the Streamtape embed URL.
@@ -18,27 +24,14 @@ Streamtape is the Prively video hosting and delivery provider. Backblaze B2 rema
 
 ## Streamtape API
 
-Authentication uses query parameters:
+Authentication uses query parameters read only from runtime secrets:
 
 `login=STREAMTAPE_API_USERNAME&key=STREAMTAPE_API_PASSWORD`
 
-Remote Upload:
-
-`GET https://api.streamtape.com/remotedl/add`
-
-Status:
-
-`GET https://api.streamtape.com/remotedl/status`
-
-File info:
-
-`GET https://api.streamtape.com/file/info`
-
-Embed:
-
-`https://streamtape.com/e/{file_id}`
-
-Provider credentials are read only from Supabase Secrets. They are not present in source control.
+- Remote Upload: `GET https://api.streamtape.com/remotedl/add`
+- Status: `GET https://api.streamtape.com/remotedl/status`
+- File info: `GET https://api.streamtape.com/file/info`
+- Embed: `https://streamtape.com/e/{file_id}`
 
 ## Edge Functions
 
@@ -53,118 +46,44 @@ Security contract:
 - Asset must belong to the authenticated creator.
 - Asset must be a B2-backed video.
 - Media must be processing-ready, integrity-verified, moderation-clean and scan-clean.
-- B2 source URL is presigned for one hour.
 - Streamtape credentials are loaded from environment secrets.
-- Authentication errors are non-retriable.
-- Provider availability errors are retriable.
-- Repeated remote-upload failure is bounded.
-- B2 URL expiry is treated as a source URL failure and is retried with regeneration, not as a Streamtape credential failure.
+- Missing configuration, authentication errors and provider rejection are terminal.
+- Transient provider, source-expiry and generic upload failures allow at most one retry. Each attempt is counted.
 
 ### streamtape-check-status
 
-Accepts the internal Vault-backed polling token or an authenticated creator request.
-
-Provider states handled:
-- `processing`
-- `completed`
-- `failed`
-- `error`
-
-On completion, Prively calls `/file/info` before persisting the final Streamtape file id.
+Accepts the internal Vault-backed polling token or an authenticated creator request. Provider states handled are `processing`, `completed`, `failed` and `error`. Transient polling failures preserve the active processing state for the next bounded cron poll. A provider-reported upload failure returns to `not_started` only when an upload retry remains.
 
 ### get-video-playback-url
 
-JWT required.
-
-The permission decision occurs before the embed URL is returned. The existing access layer enforces KYC, subscription or post visibility, blocks and media readiness. Successful access is written to `media_access_logs` with action `streamtape_embed`.
+JWT required. The permission decision occurs before the embed URL is returned. The existing access layer enforces KYC, subscription or post visibility, blocks and media readiness. Successful access is written to `media_access_logs` with action `streamtape_embed`.
 
 ## Retry contract
 
+At most two remote-upload attempts are allowed for one asset.
+
 | Condition | Code | Retry |
 |---|---|---|
-| Streamtape unavailable, timeout, 429/509/5xx | `streamtape_unavailable` | Yes, bounded backoff |
-| Invalid Streamtape credentials | `streamtape_auth_error` | No |
-| Expired B2 presigned URL | `b2_url_expired` | Yes, regenerate |
+| Streamtape unavailable, timeout, 429/509/5xx | `streamtape_unavailable` | Yes, once, with bounded delay |
+| Invalid or missing Streamtape credentials/configuration | `streamtape_auth_error` / `streamtape_configuration_error` | No |
+| Expired B2 presigned URL | `b2_url_expired` | Yes, once, with a newly generated URL |
 | Provider rejects source/file | `streamtape_rejected` | No |
-| Remote upload failed | `streamtape_upload_failed` | At most once more |
+| Remote upload fails | `streamtape_upload_failed` | At most once more |
+| Media is still processing | `media_not_ready` | Retry only after safety processing completes |
+
+The creator studio lists retryable owned video assets from `media_assets` and only offers a retry when safety checks are complete and the attempt limit has not been reached. RLS limits that metadata read to the owner of the channel or an authorized platform administrator.
 
 ## Scheduling
 
-`public.poll_streamtape_uploads()` uses an advisory transaction lock and processes a bounded batch per invocation.
+`public.poll_streamtape_uploads()` uses an advisory transaction lock and processes a bounded batch per invocation. The configured schedule is every two minutes. The internal polling token is kept in Supabase Vault.
 
-Configured cron:
+## Verification still required on the new project
 
-`*/2 * * * *`
+- Confirm rotated Streamtape and B2 secrets are present without logging their values.
+- Upload a consented synthetic video to private B2 and run Remote Upload.
+- Observe polling through a persisted ready state.
+- Verify playback for an authorized viewer and denial for a viewer without KYC or access.
+- Confirm an unavailable provider error can be retried once and terminal auth/rejection errors cannot loop.
+- Record the deploy and test outputs without publishing file identifiers, private paths or secret values.
 
-The internal polling token is kept in Supabase Vault.
-
-## Production deployment evidence
-
-The three requested functions are active in production at version 11:
-
-- `streamtape-remote-upload` v11, verify_jwt=true
-- `streamtape-check-status` v11, verify_jwt=false because the function implements the additional Vault-backed internal-token check
-- `get-video-playback-url` v11, verify_jwt=true
-
-The deployment was performed against the connected production Supabase project. No provider credentials were placed in source.
-
-## Existing real Streamtape evidence
-
-Before this certification pass, Prively already had real Streamtape-ready records:
-
-| Asset | Remote upload id | Streamtape file id | Persisted status |
-|---|---|---|---|
-| `08bd9c2f-9692-445f-9a58-f9d7481c689c` | `QIwuotwSWYk` | `eGW8vZB2PoTmk0` | ready |
-| `b6a351e5-c2e7-4821-802e-37b532161642` | `f5RZOH9Doqg` | `YGRQGe48JVFpb8` | ready |
-| `51ac662e-fc3d-4e42-9eda-e3dac7fc938f` | `cLbjn2maAbM` | `l4Ggw0BJbzhZYr` | ready |
-
-Historical real provider evidence recorded in the project also contains a Remote Upload HTTP 200 followed by a completed status and a persisted file id. Historical embed probing recorded a HTTP 200 response for one of the real file ids.
-
-## Fresh certification status on 2026-09-30
-
-The Streamtape integration is certified against the real production path.
-
-Synthetic fixture:
-- Asset: `d9ba8e09-1975-452a-ba46-e0ea4b47e043`
-- Five-second ffmpeg `testsrc` video
-- Real private B2 object: `users/325946eb-1caa-4bbc-bf91-9948d2dfb4a6/media/d9ba8e09-1975-452a-ba46-e0ea4b47e043.mp4`
-
-Fresh real Streamtape cycle:
-
-```json
-{
-  "ok": true,
-  "upload_id": "JmHFRUW8sgg",
-  "status": "ready",
-  "file_id": "jPdlkaWBrlizlDk"
-}
-```
-
-Fresh authorization evidence:
-- client without subscription: HTTP 403
-- authorized client: HTTP 200
-- Streamtape embed probe: HTTP 200
-- client with KYC status pending: HTTP 403
-- playback audit rows: present
-
-Embed tested: `https://streamtape.com/e/jPdlkaWBrlizlDk`
-
-The production readiness function was exercised after setting the same asset to `processing`. It returned `ready` and the persisted state returned to `processing_status=ready` while retaining the real Streamtape file id. Historical optional derivative failures no longer block canonical Streamtape video readiness.
-
-No Streamtape response was mocked.
-
-## Test and CI gate
-
-The certification branch gate is green for:
-- quality
-- database
-- Edge Functions contract tests
-- E2E
-- client journey
-- anonymous journey
-- local environment
-- Vercel preview
-
-## Closure
-
-The phase is ready for production merge. The `fase-streamtape-concluida` tag is reserved until the production deployment workflow captures the three literal Supabase CLI deploy outputs successfully.
+No fresh real Streamtape cycle has been run against the new project because it currently has no media or Storage objects and the old project export is unavailable. Do not mark this integration production-certified or create its completion tag until these checks pass.

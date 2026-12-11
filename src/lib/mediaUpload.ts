@@ -260,6 +260,35 @@ export type StreamtapeRemoteUploadResult = {
   embedUrl?: string;
 };
 
+export class StreamtapeRemoteUploadError extends Error {
+  constructor(
+    readonly code: string,
+    readonly retry: boolean,
+    readonly retryAfterSeconds: number | null,
+  ) {
+    super(code);
+    this.name = "StreamtapeRemoteUploadError";
+  }
+}
+
+type StreamtapeRemoteUploadErrorPayload = {
+  code?: unknown;
+  retry?: unknown;
+  retry_after_seconds?: unknown;
+};
+
+async function readStreamtapeRemoteUploadError(error: unknown): Promise<StreamtapeRemoteUploadErrorPayload | null> {
+  const context = error && typeof error === "object"
+    ? (error as { context?: unknown }).context
+    : null;
+  if (typeof Response === "undefined" || !(context instanceof Response)) return null;
+  try {
+    return await context.clone().json() as StreamtapeRemoteUploadErrorPayload;
+  } catch {
+    return null;
+  }
+}
+
 export async function startStreamtapeRemoteUpload(
   assetId: string,
   folderId?: string,
@@ -270,7 +299,16 @@ export async function startStreamtapeRemoteUpload(
     "streamtape-remote-upload",
     { body },
   );
-  if (data?.code === "media_not_ready") {
+  const errorPayload = error ? await readStreamtapeRemoteUploadError(error) : null;
+  const responseData = (data ?? errorPayload) as StreamtapeRemoteUploadErrorPayload & {
+    ok?: unknown;
+    upload_id?: unknown;
+    status?: unknown;
+    file_id?: unknown;
+    embed_url?: unknown;
+  } | null;
+
+  if (responseData?.code === "media_not_ready") {
     return {
       ok: true,
       uploadId: null,
@@ -278,18 +316,21 @@ export async function startStreamtapeRemoteUpload(
     };
   }
 
-  if (error || !data?.ok || typeof data.upload_id !== "string") {
-    throw new Error(
-      typeof data?.code === "string"
-        ? data.code
-        : error?.message ?? "streamtape_upload_failed",
+  if (error || !responseData?.ok || typeof responseData.upload_id !== "string") {
+    const code = typeof responseData?.code === "string"
+      ? responseData.code
+      : error?.message ?? "streamtape_upload_failed";
+    throw new StreamtapeRemoteUploadError(
+      code,
+      responseData?.retry === true,
+      typeof responseData?.retry_after_seconds === "number" ? responseData.retry_after_seconds : null,
     );
   }
   return {
     ok: true,
-    uploadId: data.upload_id,
-    status: data.status === "ready" ? "ready" : "processing",
-    fileId: typeof data.file_id === "string" ? data.file_id : undefined,
-    embedUrl: typeof data.embed_url === "string" ? data.embed_url : undefined,
+    uploadId: responseData.upload_id,
+    status: responseData.status === "ready" ? "ready" : "processing",
+    fileId: typeof responseData.file_id === "string" ? responseData.file_id : undefined,
+    embedUrl: typeof responseData.embed_url === "string" ? responseData.embed_url : undefined,
   };
 }

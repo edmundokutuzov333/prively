@@ -1,57 +1,40 @@
 # Technical Debt
 
-Updated: 2026-09-30
+Updated: 2026-12-11
 
-## B2 migration
+## New Supabase project and migration boundary
 
-Status: DEFERRED / SCRIPT REMOVED FROM MAIN
+Status: SCHEMA AND EDGE FUNCTIONS ACTIVE; USER AND MEDIA DATA NOT MIGRATED.
 
-The B2 originals core is accepted as REAL FLAG. Migration tooling is not kept in main because there are currently no production media rows requiring migration.
-
-## B2 error mapping refinement
-
-Status: IMPLEMENTED
-
-B2 authentication failures are distinguished from transient provider/network failures. Expired presigned URLs are treated as source URL expiry and regenerated instead of being misclassified as Streamtape authentication errors.
+- The active project is `prively` (`tvkxbgmdwgnxpbzooddc`) in organization Burlas.
+- All 263 repository migrations are registered; 136 public tables have RLS, all four Storage buckets are private, and all 36 Edge Functions are active.
+- A live count confirmed 0 Auth users, 0 `media_assets` rows and 0 Storage objects. The migration covers schema and function deployment only.
+- The previous project is not available in the connected Supabase account. Its Auth records, business rows and Storage objects cannot be copied without access or a complete export.
+- CAPTCHA and leaked-password protection are disabled in the new Auth configuration. The launch and wallet production flags remain off.
+- The latest advisor check has no critical issues. It reports one intentionally public feature-flags SECURITY DEFINER function and 191 authenticated-callable SECURITY DEFINER functions requiring a continued per-function review.
 
 ## Streamtape delivery
 
-Status: IMPLEMENTED / CERTIFIED
+Status: IMPLEMENTED IN MAIN; NEW-PROJECT REAL-FLOW CERTIFICATION PENDING.
 
-Production path:
+The intended path remains:
 
-B2 private origin -> one-hour presigned read URL -> Streamtape Remote Upload -> pg_cron polling -> Streamtape file id -> authorized embed.
+B2 private origin -> one-hour presigned read URL -> Streamtape Remote Upload -> bounded status polling -> authorized embed.
 
-Production deployment currently active:
-- streamtape-remote-upload v11
-- streamtape-check-status v11
-- get-video-playback-url v11
+The new Supabase project lists the Streamtape functions as active, but it has no media rows or Storage objects. A real upload, poll-to-ready, playback authorization, and provider-secret check have not been repeated against this project. Historical provider tests belonged to the previous Supabase project and do not certify the new one.
 
-The integration has real historical Streamtape evidence and three persisted ready media assets.
+The retry contract is now bounded to two upload attempts. Transient and expired-source failures return an asset to `not_started` only while one attempt remains. Authentication, missing configuration, provider rejection and exhausted attempts stay terminal. The creator studio exposes retryable creator-owned video assets after refresh.
 
-Fresh production evidence is complete. The real Streamtape cycle returned upload id JmHFRUW8sgg and file id jPdlkaWBrlizlDk. Authorized playback returned HTTP 200, subscription denial returned HTTP 403, pending-KYC denial returned HTTP 403, the provider embed returned HTTP 200, and playback was audited.
+## Credentials and operational blockers
 
-## Media processing dependency
+Credential values from the supplied attachments were not copied into the repository. They must be revoked and replaced before being configured in the new project because they were disclosed in the task material.
 
-Status: RESOLVED
+- No legacy data export or restore has been verified.
+- No separate staging project or provider restore drill exists.
+- Auth password-leak protection and CAPTCHA still need provider configuration.
+- Legal approval, published terms/privacy, KYC and payment-provider certifications, moderation staffing and external security testing remain launch gates.
+- Backup execution and recovery have not been proven.
+- The frontend Vercel deployment remains intentionally deferred by the user.
+- The public documentation no longer carries historical Streamtape asset identifiers or embed URLs.
 
-The Streamtape Remote Upload contract intentionally requires:
-
-- processing_status=ready
-- integrity_status=verified
-- moderation_status=clean
-- scan_status=clean
-
-The Streamtape video path now uses the final integrity, moderation and scan state as its canonical readiness contract. Optional derivative jobs do not block Streamtape delivery after the final video safety state is approved.
-
-## GitHub evidence runner
-
-Status: REMOVED
-
-A provisional GitHub Actions runner was created during certification, but the repository environment does not currently expose the required Supabase management/database credentials. It was removed instead of committing a known-failing workflow.
-
-The deployment itself was performed directly through the connected Supabase deployment interface, and the three functions are active at version 11.
-
-## Closure
-
-Do not create `fase-streamtape-concluida` until the fresh Streamtape cycle, playback authorization tests, current CI, and cleanup/retention decision are all green.
+Do not mark the platform production-ready or create a Streamtape completion tag until the new project's secrets are rotated and verified, real media is migrated or recreated under consent, the actual provider flow passes, and the remaining launch gates are closed.

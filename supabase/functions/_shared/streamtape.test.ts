@@ -1,4 +1,4 @@
-import { B2UrlExpiredError, StreamtapeAuthError, StreamtapeRejectedError, StreamtapeUnavailableError, embedUrl, isRetryableStatusPollError, mapStreamtapeError } from "./streamtape.ts";
+import { B2UrlExpiredError, StreamtapeAuthError, StreamtapeRejectedError, StreamtapeUnavailableError, embedUrl, isRetryableStatusPollError, mapStreamtapeError, streamtapeUploadRetryDecision } from "./streamtape.ts";
 
 Deno.test("embed URL is validated", () => {
   if (embedUrl("abc_123") !== "https://streamtape.com/e/abc_123") throw new Error("embed_url_mismatch");
@@ -58,4 +58,20 @@ Deno.test("status polling retries only transient provider errors", () => {
   if (!isRetryableStatusPollError(new StreamtapeUnavailableError())) throw new Error("transient_error_not_retryable");
   if (isRetryableStatusPollError(new StreamtapeAuthError())) throw new Error("auth_error_should_be_terminal");
   if (isRetryableStatusPollError(new StreamtapeRejectedError())) throw new Error("rejected_error_should_be_terminal");
+});
+
+Deno.test("remote upload retries stop after two attempts", () => {
+  const first = streamtapeUploadRetryDecision(1, 30);
+  const second = streamtapeUploadRetryDecision(2, 30);
+  const invalid = streamtapeUploadRetryDecision(Number.NaN, 30);
+
+  if (first.status !== "not_started" || !first.retry || first.retryAfterSeconds !== 30) {
+    throw new Error("first_upload_retry_contract_failed");
+  }
+  if (second.status !== "failed" || second.retry || second.retryAfterSeconds !== null) {
+    throw new Error("upload_retry_limit_not_enforced");
+  }
+  if (invalid.status !== "failed" || invalid.retry) {
+    throw new Error("invalid_attempt_count_must_be_terminal");
+  }
 });

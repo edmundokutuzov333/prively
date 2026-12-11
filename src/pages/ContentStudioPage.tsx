@@ -5,7 +5,7 @@ import { Ficha } from '@/design/Ficha';
 import { Botao } from '@/design/Botao';
 import { requireSupabase } from '@/lib/supabase';
 import { useAuth } from '@/app/session';
-import { mediaKind, prepareMediaUpload, startStreamtapeRemoteUpload, uploadMediaResumable } from '@/lib/mediaUpload';
+import { mediaKind, prepareMediaUpload, startStreamtapeRemoteUpload, StreamtapeRemoteUploadError, uploadMediaResumable } from '@/lib/mediaUpload';
 
 type Channel = { id: string; handle: string; display_name: string; bio: string | null };
 type ContentRow = {
@@ -27,8 +27,19 @@ type ContentRow = {
 type PendingUpload = {
   fileName: string;
   progress: number;
-  state: 'preparing' | 'uploading' | 'queued' | 'streamtape' | 'failed';
+  state: 'preparing' | 'uploading' | 'queued' | 'streamtape' | 'retryable' | 'failed';
   error?: string;
+};
+
+type StreamtapeAssetRow = {
+  id: string;
+  original_filename: string | null;
+  streamtape_status: 'not_started' | 'failed';
+  streamtape_attempts: number;
+  processing_status: string;
+  integrity_status: string;
+  moderation_status: string;
+  scan_status: string;
 };
 
 function contentErrorMessage(t: (key: string, options?: Record<string, unknown>) => string, error: unknown) {
@@ -106,6 +117,9 @@ export function ContentStudioPage() {
   const [participantsConsent, setParticipantsConsent] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [uploads, setUploads] = useState<PendingUpload[]>([]);
+  const [streamtapeAssets, setStreamtapeAssets] = useState<StreamtapeAssetRow[]>([]);
+  const [retryingStreamtapeAssetId, setRetryingStreamtapeAssetId] = useState<string | null>(null);
+  const [streamtapeRetryErrors, setStreamtapeRetryErrors] = useState<Record<string, string>>({});
   const [scheduleAtByPost, setScheduleAtByPost] = useState<Record<string, string>>({});
 
   const load = async () => {
@@ -132,6 +146,23 @@ export function ContentStudioPage() {
       setChannelHandle(found.handle);
       setChannelName(found.display_name);
       setChannelBio(found.bio ?? '');
+      const { data: retryAssets, error: retryAssetsError } = await sb
+        .from('media_assets')
+        .select('id,original_filename,streamtape_status,streamtape_attempts,processing_status,integrity_status,moderation_status,scan_status')
+        .eq('channel_id', found.id)
+        .eq('kind', 'video')
+        .in('streamtape_status', ['not_started', 'failed'])
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (retryAssetsError) {
+        setStreamtapeAssets([]);
+        setError(contentErrorMessage(t, retryAssetsError));
+      } else {
+        setStreamtapeAssets((retryAssets ?? []) as StreamtapeAssetRow[]);
+      }
+    } else {
+      setStreamtapeAssets([]);
     }
   };
 
@@ -285,12 +316,26 @@ export function ContentStudioPage() {
         }
 
         if (mediaKind(file) === 'video') {
-          await startStreamtapeRemoteUpload(finalized.assetId);
-          setUploads((items) => items.map((item, itemIndex) => itemIndex === index ? {
-            ...item,
-            state: 'streamtape',
-            progress: 100,
-          } : item));
+          try {
+            const result = await startStreamtapeRemoteUpload(finalized.assetId);
+            const retryable = result.status === 'queued';
+            setUploads((items) => items.map((item, itemIndex) => itemIndex === index ? {
+              ...item,
+              state: retryable ? 'retryable' : 'streamtape',
+              retryable,
+              progress: 100,
+              error: retryable ? t('content.errors.media_not_ready') : undefined,
+            } : item));
+          } catch (streamtapeError) {
+            const retryable = streamtapeError instanceof StreamtapeRemoteUploadError && streamtapeError.retry;
+            setUploads((items) => items.map((item, itemIndex) => itemIndex === index ? {
+              ...item,
+              state: retryable ? 'retryable' : 'failed',
+              retryable,
+              progress: 100,
+              error: contentErrorMessage(t, streamtapeError),
+            } : item));
+          }
         } else {
           setUploads((items) => items.map((item, itemIndex) => itemIndex === index ? {
             ...item,
@@ -310,9 +355,46 @@ export function ContentStudioPage() {
     } catch (submissionError) {
       const message = contentErrorMessage(t, submissionError);
       setError(message);
-      setUploads((items) => items.map((item) => item.state === 'queued' ? item : { ...item, state: 'failed', error: message }));
+      setUploads((items) => items.map((item) => item.state === 'queued' || item.state === 'streamtape' || item.state === 'retryable' ? item : { ...item, state: 'failed', error: message }));
     } finally {
       setCreatingPost(false);
+    }
+  };
+
+  const retryStreamtapeAsset = async (asset: StreamtapeAssetRow) => {
+    const isReady = asset.processing_status === 'ready'
+      && asset.integrity_status === 'verified'
+      && asset.moderation_status === 'clean'
+      && asset.scan_status === 'clean';
+    if (
+      asset.streamtape_status !== 'not_started'
+      || asset.streamtape_attempts >= 2
+      || !isReady
+      || retryingStreamtapeAssetId
+    ) return;
+
+    setRetryingStreamtapeAssetId(asset.id);
+    setStreamtapeRetryErrors((current) => ({ ...current, [asset.id]: '' }));
+    try {
+      const result = await startStreamtapeRemoteUpload(asset.id);
+      if (result.status === 'queued') {
+        setStreamtapeRetryErrors((current) => ({ ...current, [asset.id]: t('content.errors.media_not_ready') }));
+      } else {
+        setStreamtapeRetryErrors((current) => {
+          const next = { ...current };
+          delete next[asset.id];
+          return next;
+        });
+      }
+      await load();
+    } catch (retryError) {
+      setStreamtapeRetryErrors((current) => ({
+        ...current,
+        [asset.id]: contentErrorMessage(t, retryError),
+      }));
+      await load();
+    } finally {
+      setRetryingStreamtapeAssetId(null);
     }
   };
 
@@ -411,7 +493,31 @@ export function ContentStudioPage() {
 
           <label className="flex items-start gap-3 rounded-md border border-bone-50/8 p-4 text-sm leading-6 text-bone-300"><input type="checkbox" checked={participantsConsent} onChange={(event)=>setParticipantsConsent(event.target.checked)} className="mt-1 accent-crimson-500"/><span>{t('content.participantsConsent')}</span></label>
 
-          {uploads.length ? <div className="space-y-2">{uploads.map((upload)=><div key={upload.fileName} className="rounded-md border border-bone-50/8 bg-ink-850 p-3"><div className="flex items-center justify-between gap-4 text-xs text-bone-300"><span className="truncate">{upload.fileName}</span><span>{upload.state==='uploading'?Math.round(upload.progress)+'%':t('content.uploadStates.'+upload.state)}</span></div><div className="mt-2 h-1.5 overflow-hidden rounded bg-ink-700"><div className="h-full bg-crimson-500 transition-[width]" style={{width:`${upload.progress}%`}} /></div></div>)}</div> : null}
+          {uploads.length ? <div className="space-y-2">{uploads.map((upload,index)=><div key={upload.fileName+index} className="rounded-md border border-bone-50/8 bg-ink-850 p-3"><div className="flex items-center justify-between gap-4 text-xs text-bone-300"><span className="truncate">{upload.fileName}</span><span>{upload.state==='uploading'?Math.round(upload.progress)+'%':t('content.uploadStates.'+upload.state)}</span></div>{upload.error ? <p role="status" className="mt-2 text-xs text-bone-400">{upload.error}</p> : null}<div className="mt-2 h-1.5 overflow-hidden rounded bg-ink-700"><div className="h-full bg-crimson-500 transition-[width]" style={{width:`${upload.progress}%`}} /></div></div>)}</div> : null}
+
+          {streamtapeAssets.length ? <div className="rounded-md border border-bone-50/8 bg-ink-900/60 p-4">
+            <h3 className="text-sm font-semibold text-bone-50">{t('content.streamtapeQueueTitle')}</h3>
+            <p className="mt-1 text-xs leading-5 text-bone-500">{t('content.streamtapeQueueHelp')}</p>
+            <div className="mt-3 space-y-2">
+              {streamtapeAssets.map((asset) => {
+                const isReady = asset.processing_status === 'ready'
+                  && asset.integrity_status === 'verified'
+                  && asset.moderation_status === 'clean'
+                  && asset.scan_status === 'clean';
+                const canRetry = asset.streamtape_status === 'not_started' && asset.streamtape_attempts < 2 && isReady;
+                const state = asset.streamtape_status === 'failed' || asset.streamtape_attempts >= 2
+                  ? 'failed'
+                  : canRetry ? 'retryable' : 'queued';
+                return <div key={asset.id} className="rounded border border-bone-50/8 bg-ink-850 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div><p className="text-sm text-bone-200">{asset.original_filename || t('content.untitled')}</p><p className="mt-1 text-xs text-bone-500">{t('content.uploadStates.'+state)}</p></div>
+                    {canRetry ? <button type="button" onClick={()=>void retryStreamtapeAsset(asset)} disabled={retryingStreamtapeAssetId===asset.id} className="min-h-10 rounded border border-crimson-500/50 px-3 text-xs font-semibold text-bone-50 hover:bg-crimson-500/10 disabled:opacity-50">{retryingStreamtapeAssetId===asset.id?t('content.retryingStreamtape'):t('content.retryStreamtape')}</button> : null}
+                  </div>
+                  {streamtapeRetryErrors[asset.id] ? <p role="alert" className="mt-2 text-xs text-danger">{streamtapeRetryErrors[asset.id]}</p> : null}
+                </div>;
+              })}
+            </div>
+          </div> : null}
 
           <div className="flex flex-wrap gap-3">
             <Botao onClick={()=>void createPost()} loading={creatingPost} disabled={!files.length||!rightsConfirmed||!participantsConsent||(visibility==='ppv'&&(!Number.isFinite(Number(price))||Number(price)<=0))||(visibility==='tier'&&(Number(tierRank)<1||Number(tierRank)>4))}><CloudArrowUp size={18}/>{t('content.createAndUpload')}</Botao>

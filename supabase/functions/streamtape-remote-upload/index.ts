@@ -1,7 +1,7 @@
 import { jsonResponse, optionsResponse } from "../_shared/cors.ts";
 import { requireUser, serviceClient } from "../_shared/auth.ts";
 import { presignDownload } from "../_shared/b2.ts";
-import { B2UrlExpiredError, mapStreamtapeError, remoteUpload, StreamtapeAuthError, StreamtapeRejectedError, StreamtapeUnavailableError } from "../_shared/streamtape.ts";
+import { B2UrlExpiredError, mapStreamtapeError, remoteUpload, StreamtapeAuthError, StreamtapeConfigurationError, StreamtapeRejectedError, StreamtapeUnavailableError, streamtapeUploadRetryDecision } from "../_shared/streamtape.ts";
 
 Deno.serve(async (request)=>{
   if(request.method==="OPTIONS") return optionsResponse(request);
@@ -24,10 +24,11 @@ Deno.serve(async (request)=>{
     const status=String(asset.streamtape_status??"not_started"), attempts=Number(asset.streamtape_attempts??0);
     if(status==="ready"&&typeof asset.streamtape_file_id==="string") return jsonResponse({ok:true,upload_id:asset.streamtape_upload_id,status:"ready",file_id:asset.streamtape_file_id},200,request);
     if(status==="processing"&&typeof asset.streamtape_upload_id==="string") return jsonResponse({ok:true,upload_id:asset.streamtape_upload_id,status:"processing"},200,request);
+    if(status==="failed") return jsonResponse({code:"streamtape_upload_failed",retry:false},409,request);
     if(attempts>=2) return jsonResponse({code:"streamtape_upload_failed",retry:false},409,request);
 
     if(String(asset.processing_status)!=="ready"||String(asset.integrity_status)!=="verified"||String(asset.moderation_status)!=="clean"||String(asset.scan_status)!=="clean")
-      return jsonResponse({code:"media_not_ready",processing_status:asset.processing_status,integrity_status:asset.integrity_status,moderation_status:asset.moderation_status,scan_status:asset.scan_status},409,request);
+      return jsonResponse({code:"media_not_ready",processing_status:asset.processing_status,integrity_status:asset.integrity_status,moderation_status:asset.moderation_status,scan_status:asset.scan_status,retry:true,retry_after_seconds:30},409,request);
 
     try{
       const sourceUrl=await presignDownload(String(asset.storage_path),3600);
@@ -39,16 +40,24 @@ Deno.serve(async (request)=>{
       return jsonResponse({ok:true,upload_id:result.id,status:"processing"},200,request);
     }catch(error){
       const mapped=mapStreamtapeError(error);
-      if(mapped instanceof B2UrlExpiredError){
-        await serviceClient().from("media_assets").update({streamtape_status:"not_started",streamtape_last_error:mapped.message.slice(0,500),streamtape_last_checked_at:new Date().toISOString()}).eq("id",asset.id);
-        return jsonResponse({code:mapped.code,retry:true,retry_after_seconds:1},409,request);
-      }
       const nextAttempts=attempts+1;
-      await serviceClient().from("media_assets").update({streamtape_status:"failed",streamtape_attempts:nextAttempts,streamtape_last_error:mapped.message.slice(0,500),streamtape_last_checked_at:new Date().toISOString()}).eq("id",asset.id);
-      if(mapped instanceof StreamtapeAuthError) return jsonResponse({code:mapped.code,retry:false},502,request);
+      const terminalFailure=mapped instanceof StreamtapeConfigurationError || mapped instanceof StreamtapeAuthError || mapped instanceof StreamtapeRejectedError;
+      const retryAfterSeconds=mapped instanceof B2UrlExpiredError ? 1 : mapped instanceof StreamtapeUnavailableError ? 60 : 30;
+      const decision=streamtapeUploadRetryDecision(terminalFailure ? 2 : nextAttempts,retryAfterSeconds);
+      const retry=!terminalFailure&&decision.retry;
+      const {data:updatedAsset,error:updateError}=await serviceClient().from("media_assets").update({
+        streamtape_status:retry?decision.status:"failed",
+        streamtape_attempts:nextAttempts,
+        streamtape_last_error:mapped.message.slice(0,500),
+        streamtape_last_checked_at:new Date().toISOString()
+      }).eq("id",asset.id).eq("streamtape_status",status).select("id").maybeSingle();
+      if(updateError||!updatedAsset) return jsonResponse({code:"streamtape_state_update_failed",retry:false},503,request);
+      const retryAfter=retry?decision.retryAfterSeconds??undefined:undefined;
+      if(mapped instanceof B2UrlExpiredError) return jsonResponse({code:mapped.code,retry,retry_after_seconds:retryAfter},retry?409:422,request);
+      if(mapped instanceof StreamtapeAuthError || mapped instanceof StreamtapeConfigurationError) return jsonResponse({code:mapped.code,retry:false},502,request);
       if(mapped instanceof StreamtapeRejectedError) return jsonResponse({code:mapped.code,retry:false},422,request);
-      if(mapped instanceof StreamtapeUnavailableError) return jsonResponse({code:mapped.code,retry:true,retry_after_seconds:60},503,request);
-      return jsonResponse({code:(mapped as Error & { code?: string }).code ?? mapped.message,retry:nextAttempts<2},422,request);
+      if(mapped instanceof StreamtapeUnavailableError) return jsonResponse({code:mapped.code,retry,retry_after_seconds:retryAfter},503,request);
+      return jsonResponse({code:(mapped as Error & { code?: string }).code ?? mapped.message,retry,retry_after_seconds:retryAfter},422,request);
     }
   }catch(error){
     const code=error instanceof Error?error.message:"streamtape_remote_upload_error";
