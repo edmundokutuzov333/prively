@@ -10,7 +10,7 @@ Updated: 2026-12-11
 - `production.launch_enabled=false` and `wallet.production_enabled=false`. CAPTCHA and leaked-password protection still require provider configuration.
 - Tip commission is confirmed at 10%. Live server settings and Creator Terms v1.0.0 agree; the older 20% tip proposal is superseded.
 - The user deferred Vercel deployment. No public frontend URL is configured; the production browser smoke step is skipped.
-- Main contains the bounded Streamtape retry and creator-studio queue fix. Its code was validated by the full CI run on the code commit: 154 E2E/accessibility checks passed (one skipped) and 13 Edge Function contract checks passed. The new Edge Function code has not been deployed after that commit, in accordance with the deferred deployment request.
+- Main contains the bounded Streamtape retry and creator-studio queue fix. CI passed 154 E2E/accessibility checks (one skipped) and 13 Edge Function contract checks. The new Supabase runtime already has the Streamtape changes deployed: live snapshots for streamtape-remote-upload v3, streamtape-check-status v2, and get-video-playback-url v2 exactly match the corresponding files in main (verified 2026-12-11). No fresh real-media cycle has passed because the new project has no media and the previous project remains inaccessible.
 
 ## Historical phase snapshots
 
