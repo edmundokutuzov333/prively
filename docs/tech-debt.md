@@ -37,6 +37,6 @@ The approved tip commission is 10%; the product monetization specification's 20%
 - Legal approval, published terms/privacy, KYC and payment-provider certifications, moderation staffing and external security testing remain launch gates.
 - Backup execution and recovery have not been proven.
 - The frontend Vercel deployment remains intentionally deferred by the user.
-- The public documentation no longer carries historical Streamtape asset identifiers or embed URLs.
+- Current documentation no longer carries historical Streamtape asset identifiers or embed URLs. Earlier public commits still contain those values; published history was left intact for Lovable sync. Review and remove the corresponding provider objects or disable their access before any public launch.
 
 Do not mark the platform production-ready or create a Streamtape completion tag until the new project's secrets are rotated and verified, real media is migrated or recreated under consent, the actual provider flow passes, and the remaining launch gates are closed.
