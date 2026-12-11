@@ -6,9 +6,9 @@ Production launch remains explicitly disabled until every external blocker is in
 
 The gate covers database RLS, private storage, ledger reconciliation, critical cron jobs, media and financial security contracts, external security testing, legal review, published Terms and Privacy Policy, KYC provider validation, moderation team validation, backup validation, recovery drill validation, payment provider validation, and explicit launch enablement.
 
-## Current Supabase target (verified 2026-12-10)
+## Current Supabase target (verified 2026-12-11)
 
-The production project is `tvkxbgmdwgnxpbzooddc`. The GitHub integration is connected to this repository on `main` and production migration sync is enabled. All 262 repository migrations are registered remotely; the project has 136 public tables with RLS, four private Storage buckets and 36 active Edge Functions. This confirms schema/backend migration only; the new project has 0 Auth users and 0 media_assets, and no data was copied from the inaccessible previous project.
+The production project is `tvkxbgmdwgnxpbzooddc`. The GitHub integration is connected to this repository on `main` and production migration sync is enabled. All 263 repository migrations are registered remotely, including the acceptance-helper caller-scope fix (20261210170000); the project has 136 public tables with RLS, four private Storage buckets and 36 active Edge Functions. This confirms schema/backend migration only; the new project has 0 Auth users and 0 media_assets, and no data was copied from the inaccessible previous project.
 
 Supabase Auth Attack Protection currently shows CAPTCHA and leaked-password protection disabled. The console requires email-provider configuration for leaked-password protection. These remain explicit security blockers; do not enable the public launch gate until they are resolved and verified.
 

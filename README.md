@@ -10,13 +10,13 @@ A branch de integração e produção do código é main. Todas as alterações 
 
 A documentação funcional anexada ao projecto é a fonte de verdade para arquitectura, segurança, UX, conteúdo e critérios de aceitação. fileciteturn0file0L288-L322
 
-## Estado operacional verificado em 10/12/2026
+## Estado operacional verificado em 11/12/2026
 
-- O commit de aplicação actual na main é `dab36753b5b9a8eb393e18f958384d4991cacb97` (The Private Room). O CI passou typecheck, lint, 96 testes unitários, auditoria de source, build, reconstrução da base desde zero, regressões SQL, contratos de Edge Functions e E2E/acessibilidade: **154 E2E passaram e 1 foi ignorado; 96 unitários passaram; 12 contratos de Edge passaram**. [CI 48573106163](https://github.com/edmundokutuzov333/prively/actions/runs/48573106163)
-- A execução de smoke 48575173524 terminou com sucesso, mas ignorou a etapa de browser porque PRIVELY_PRODUCTION_URL não está configurado; isto não valida um frontend publicado. [Smoke 48575173524](https://github.com/edmundokutuzov333/prively/actions/runs/48575173524)
+- A aplicação The Private Room continua no commit `dab36753b5b9a8eb393e18f958384d4991cacb97`; a última alteração em main (`f48daae0dcf92fd88181ca46eb99ce126205596f`) restringe os verificadores de aceitação legal à própria conta autenticada. O CI passou typecheck, lint, testes unitários, auditoria de source, build, reconstrução da base desde zero, regressões SQL e Playwright/acessibilidade: **154 testes E2E passaram; 12 contratos de Edge passaram**. [CI 48605052540](https://github.com/edmundokutuzov333/prively/actions/runs/48605052540)
+- O smoke 48605052039 terminou com sucesso, mas ignorou a etapa de browser porque PRIVELY_PRODUCTION_URL não está configurado; não valida uma navegação no frontend publicado. [Smoke 48605052039](https://github.com/edmundokutuzov333/prively/actions/runs/48605052039)
 - O projecto Supabase activo é `prively` (`tvkxbgmdwgnxpbzooddc`, região `eu-west-1`, PostgreSQL 17). A ligação GitHub está confirmada para `edmundokutuzov333/prively`, branch de produção `main`, com aplicação de migrations de produção activa.
-- As **262 migrations** do repositório estão registadas no projecto. O backend tem 136 tabelas públicas e todas têm RLS; os 4 buckets de Storage são privados; as 36 Edge Functions estão activas. O segredo interno `prively_project_url` coincide com o URL do projecto novo.
-- As migrations 20261210141000, 20261210150000 e 20261210152000 estão aplicadas. A contagem de policies com `auth.uid()` directo caiu de 9 para 0; o índice de contagem de seguidores da Fase 12 foi preservado e o advisor já não reporta índice duplicado. `anon` continua sem executar os RPCs privados endurecidos; `get_public_feature_flags()` é a única função `SECURITY DEFINER` pública.
+- As **263 migrations** do repositório estão registadas no projecto. O backend tem 136 tabelas públicas e todas têm RLS; os 4 buckets de Storage são privados; as 36 Edge Functions estão activas. O segredo interno `prively_project_url` coincide com o URL do projecto novo.
+- As migrations 20261210141000, 20261210150000, 20261210152000 e 20261210170000 estão aplicadas. A contagem de policies com `auth.uid()` directo caiu de 9 para 0; o índice de contagem de seguidores da Fase 12 foi preservado e o advisor já não reporta índice duplicado. `anon` continua sem executar os RPCs privados endurecidos; `get_public_feature_flags()` é a única função `SECURITY DEFINER` pública.
 - Na consola Auth do projecto novo, CAPTCHA está desligado e a protecção contra palavras-passe comprometidas também está desligada; o painel indica que esta última requer configuração do fornecedor de email. Estes controlos continuam bloqueios de segurança.
 - O projecto Supabase antigo `gaonupelgtpfthouyobh` continua inacessível pela conta ligada. A conta actual mostra apenas a organização Burlas e dois projectos; abrir o ID antigo redirecciona para a lista de organizações. Não foram copiados utilizadores, canais, publicações, saldos ou outros dados: a migração confirmada cobre schema, funções e configuração. A base nova foi verificada com **0 utilizadores Auth e 0 media_assets**.
 - O frontend Vercel fica sem deploy nesta fase, conforme pedido. `.github/workflows/deploy.yml` é manual e não foi executado. O smoke não substitui o teste de um URL real.
@@ -86,7 +86,7 @@ O dispatcher automático de jobs foi mantido desligado nesta fase porque não fo
 
 ## Estado de deploy
 
-O deploy do frontend Vercel foi adiado a pedido do utilizador. .github/workflows/deploy.yml é manual e não foi executado. A integração GitHub → Supabase está activa e aplicou as 262 migrations da main ao projecto novo. Os workflows de smoke não substituem a validação num URL publicado quando PRIVELY_PRODUCTION_URL não está configurado.
+O deploy do frontend Vercel foi adiado a pedido do utilizador. .github/workflows/deploy.yml é manual e não foi executado. A integração GitHub → Supabase está activa e aplicou as 263 migrations da main ao projecto novo. Os workflows de smoke não substituem a validação num URL publicado quando PRIVELY_PRODUCTION_URL não está configurado.
 
 ## Dados de produção
 

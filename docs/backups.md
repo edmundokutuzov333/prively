@@ -1,8 +1,8 @@
 # Prively backups
 
-## Estado verificado em 10/12/2026
+## Estado verificado em 11/12/2026
 
-O projecto Supabase activo é `tvkxbgmdwgnxpbzooddc`. As 262 migrations do repositório estão registadas, com 136 tabelas públicas protegidas por RLS e quatro buckets privados. A ligação GitHub aplica migrations de `main` ao banco de produção.
+O projecto Supabase activo é `tvkxbgmdwgnxpbzooddc`. As 263 migrations do repositório estão registadas, com 136 tabelas públicas protegidas por RLS e quatro buckets privados. A ligação GitHub aplica migrations de `main` ao banco de produção.
 
 A base nova foi verificada com 0 utilizadores Auth e 0 media_assets. Isto migrou o schema e o backend, não os dados do projecto antigo `gaonupelgtpfthouyobh`. Esse projecto continua inacessível pela conta ligada e não existe prova de cópia de utilizadores, canais, publicações, saldo ou histórico.
 
