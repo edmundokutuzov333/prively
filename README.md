@@ -12,18 +12,18 @@ A documentação funcional anexada ao projecto é a fonte de verdade para arquit
 
 ## Estado operacional verificado em 11/12/2026
 
-- O main está no commit cc373583. O fix de código 9cd8099 foi validado no CI: 154 verificações E2E/acessibilidade passaram (1 ignorada) e os 13 testes de contrato Edge passaram. O CI do commit actual 48735353366 também concluiu com sucesso as três jobs de qualidade/build, database/E2E e contrato Edge. CI de código: https://github.com/edmundokutuzov333/prively/actions/runs/48733575009 ; CI actual: https://github.com/edmundokutuzov333/prively/actions/runs/48735353366
-- O smoke actual 48735353307 terminou com sucesso, mas ignorou o browser porque PRIVELY_PRODUCTION_URL não está configurado; não valida navegação num frontend publicado. https://github.com/edmundokutuzov333/prively/actions/runs/48735353307
-- O projecto Supabase activo é `prively` (`tvkxbgmdwgnxpbzooddc`, região `eu-west-1`, PostgreSQL 17). A ligação GitHub está confirmada para `edmundokutuzov333/prively`, branch de produção `main`, com aplicação de migrations de produção activa.
-- As **263 migrations** do repositório estão registadas no projecto. O backend tem 136 tabelas públicas e todas têm RLS; os 4 buckets de Storage são privados; as 36 Edge Functions estão activas. O segredo interno `prively_project_url` coincide com o URL do projecto novo.
-- As migrations 20261210141000, 20261210150000, 20261210152000 e 20261210170000 estão aplicadas. A contagem de policies com auth.uid() directo caiu de 9 para 0; o índice de contagem de seguidores da Fase 12 foi preservado e o advisor já não reporta índice duplicado. anon não executa os RPCs privados endurecidos; get_public_feature_flags() é a única função SECURITY DEFINER executável por anon. Permanecem avisos do advisor para 191 funções SECURITY DEFINER executáveis por authenticated, 64 checks de policies permissivas múltiplas e 2 extensões em public, a rever por função/policy.
-- Na consola Auth do projecto novo, CAPTCHA está desligado e a protecção contra palavras-passe comprometidas também está desligada; o painel indica que esta última requer configuração do fornecedor de email. Estes controlos continuam bloqueios de segurança.
-- O projecto Supabase anterior foi apagado pelo utilizador, confirmado em 11/12/2026; por isso não há uma fonte ou exportação de onde copiar contas, canais, publicações, saldos ou ficheiros. O projecto novo é a única origem activa e começa com 0 utilizadores Auth, 0 media_assets e 0 objectos Storage.
-- O frontend Vercel fica sem deploy nesta fase, conforme pedido. `.github/workflows/deploy.yml` é manual e não foi executado. O smoke não substitui o teste de um URL real.
-- O workflow de backup continua sem execução bem-sucedida comprovada e o restore drill não foi feito. Não há projecto separado de staging; branching automático do Supabase GitHub exige plano Pro.
-- Permanecem bloqueados a abertura pública, revisão jurídica, publicação final de Termos/Privacidade, fornecedor de KYC, pagamentos de produção, detecção de conteúdo ilegal, equipa humana de moderação/suporte, teste de segurança externo, backups e recuperação validados.
-- A política aprovada de gorjetas é 10%; a proposta de 20% no modelo comercial foi substituída por esta decisão. Os Termos v1.0.0 e `platform_settings` coincidem: 20% por defeito, 10% em gorjetas e 0% em encontros.
-- As credenciais de fornecedores incluídas no material de entrada não foram reutilizadas e devem ser rodadas antes da produção.
+- `main` está no commit [`1d0d2bd`](https://github.com/edmundokutuzov333/prively/commit/1d0d2bd3a200b1cc05e912263eed31578979235c). O CI [48745250174](https://github.com/edmundokutuzov333/prively/actions/runs/48745250174) passou nas verificações de qualidade/build, database/E2E e contratos Edge.
+- O check Vercel passou e publicou o commit [`1d0d2bd`](https://vercel.com/kutuzov1/prively/2RJZekKbcruPYmbW9GxftGtRRurx), no URL de deployment https://prively-50objv9cn-kutuzov1.vercel.app.
+- O deploy Git automático do Vercel está activo para cada commit em `main`; os restantes branches estão desligados. A configuração foi reactivada em `vercel.json`.
+- O workflow [Production Smoke 48745250133](https://github.com/edmundokutuzov333/prively/actions/runs/48745250133) terminou com sucesso, mas o passo de browser foi ignorado porque `PRIVELY_PRODUCTION_URL` não está definido; por isso, não comprova navegação real na aplicação publicada.
+- O projecto Supabase activo é `prively` (`tvkxbgmdwgnxpbzooddc`, região `eu-west-1`, PostgreSQL 17.12), na organização Burlas. O check GitHub `Supabase Preview` ainda falha e aponta para o projecto eliminado `gaonupelgtpfthouyobh`; a ligação GitHub do Supabase ao projecto novo continua por configurar no painel.
+- O repositório contém 264 migrations; o ledger remoto contém 265 registos. `20261211080000` e `20261211081904` registam a mesma migration de limpeza de policies. O histórico remoto precisa de reconciliação controlada; não foi apagado nem reescrito.
+- O backend do projecto novo tem 136 tabelas públicas com RLS, 4 buckets privados e 36 Edge Functions activas. A nova migration removeu policies administrativas duplicadas sem mudar as permissões efectivas.
+- O projecto antigo foi apagado pelo utilizador; não há exportação disponível para migrar contas ou dados antigos. A nova instância começa com 0 utilizadores Auth, 0 registos `media_assets` e 0 objectos Storage.
+- CAPTCHA e a protecção contra palavras-passe comprometidas estão desligados na configuração Auth. Backup e restore ainda não têm prova de execução bem-sucedida. Não há projecto separado de staging.
+- A abertura pública continua bloqueada por revisão jurídica, publicação final de Termos/Privacidade, KYC, pagamentos, detecção de conteúdo ilegal, equipa humana de moderação/suporte, teste externo de segurança, backups e recuperação validados.
+- A comissão aprovada para gorjetas é 10%; a regra em `platform_settings` e os Termos v1.0.0 mantêm 20% por defeito, 10% para gorjetas e 0% para encontros.
+- As credenciais de fornecedores do material de entrada não foram reutilizadas; devem ser rodadas antes de configuração em produção.
 
 ## Stack
 
@@ -86,7 +86,7 @@ O dispatcher automático de jobs foi mantido desligado nesta fase porque não fo
 
 ## Estado de deploy
 
-O deploy do frontend Vercel foi adiado a pedido do utilizador. .github/workflows/deploy.yml é manual e não foi executado. A integração GitHub → Supabase está activa e aplicou as 263 migrations da main ao projecto novo. Os workflows de smoke não substituem a validação num URL publicado quando PRIVELY_PRODUCTION_URL não está configurado.
+O deploy Git automático do Vercel está activo para a branch `main`; o último commit da branch foi publicado com check Vercel verde. O workflow `.github/workflows/deploy.yml` continua manual e separado dessa integração. O check `Supabase Preview` ainda está ligado ao projecto antigo apagado, portanto a integração de migrations do Supabase precisa de ser reconectada ao projecto novo. O smoke não executa o browser enquanto `PRIVELY_PRODUCTION_URL` não estiver configurado.
 
 ## Dados de produção
 
@@ -317,7 +317,7 @@ A suite financeira da Fase 6 continua com a limitação documentada de depender 
 
 ### Estado de deploy
 
-O Supabase GitHub está ligado ao repositório edmundokutuzov333/prively, branch de produção main, com aplicação de migrations activa. O deploy do frontend Vercel fica adiado conforme o pedido actual. .github/workflows/deploy.yml é manual e não foi executado. O workflow de smoke está verde, mas ignorou o teste do browser porque PRIVELY_PRODUCTION_URL não está configurado. Não há validação de um URL frontend publicado nesta fase.
+O deploy Git automático do Vercel está activo para `main` e já publicou o commit operacional actual. `.github/workflows/deploy.yml` mantém-se manual e separado do trigger Git do Vercel. O check `Supabase Preview` falha porque continua ligado ao projecto antigo apagado; a integração GitHub → Supabase ainda não foi ligada ao novo `tvkxbgmdwgnxpbzooddc`. O workflow de smoke conclui, mas ignora o browser sem `PRIVELY_PRODUCTION_URL`, pelo que não valida a interacção real no deployment.
 
 ## Fase 10 · Production Hardening, Integration & Launch
 
@@ -408,7 +408,7 @@ Existem agora:
 - .github/workflows/staging.yml
 - .github/workflows/load.yml
 
-Os deploys externos estão condicionados às secrets de ambiente. Isto evita que uma configuração incompleta seja confundida com um deploy operacional.
+O workflow manual `.github/workflows/deploy.yml` depende das secrets de ambiente e é independente do deploy Git do Vercel. O deploy Git automático do Vercel está configurado em `vercel.json` para `main`.
 
 ### Advisor status
 
@@ -501,7 +501,7 @@ A Edge Function `translate-message` existe com cache em `message_translations`, 
 
 Operacional no Supabase: schema, RLS, RPCs, storage privado, Realtime publication, Presence contracts, chat, notificações, anexos privados e billing server-side das chamadas.
 
-Ainda condicionado a configuração externa: VAPID para Push, fornecedor de tradução aprovado, credenciais LiveKit e ligação de produção da Vercel. A Fase 7 não activa estes caminhos como se estivessem configurados quando as credenciais reais não existem.
+Ainda condicionado a configuração externa: VAPID para Push, fornecedor de tradução aprovado e credenciais LiveKit. O deploy Git do frontend Vercel está activo; continua pendente um smoke de browser real, pois `PRIVELY_PRODUCTION_URL` não está configurado.
 
 ## Termos e Condições para Criadoras · v1.0.0
 
@@ -522,3 +522,7 @@ A implementação inclui:
 - suite SQL nativa `creator_terms_native_test.sql`, teste unitário do documento e extensão da matriz de alinhamento da especificação.
 
 A aceitação não é considerada aprovação jurídica final. O próprio documento fornecido para esta implementação continua marcado como modelo para discussão e requer revisão por advogado em Moçambique antes da publicação para produção. Por isso, `production.legal_reviewed` e `production.terms_published` permanecem deliberadamente desligados.
+
+## Fases 11–14 · contratos de runtime
+
+A `main` contém suites SQL específicas para privacidade do chat (Fase 11), descoberta (Fase 12), segurança (Fase 13) e ganhos/administração financeira (Fase 14), além das respectivas migrations de runtime. A job de database do CI `48745250174` passou. Este resultado confirma a regressão automatizada do repositório; não substitui a ligação GitHub do Supabase ao novo projecto nem um teste de browser real no deployment.
